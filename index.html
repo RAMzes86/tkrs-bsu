@@ -1,0 +1,1332 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Роснефть ТКРС БСУ" />
+  <meta name="theme-color" content="#091526" />
+  <title>Контроль статического уровня жидкости при ТКРС</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #eef2f6;
+      color: #0f172a;
+      overflow-x: hidden;
+    }
+    .font-mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .surface-card {
+      background-color: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 16px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+    }
+    .surface-sub {
+      background-color: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+    }
+    .tab-btn {
+      transition: all 0.18s ease;
+    }
+    .tab-btn.active {
+      background-color: #facc15;
+      color: #091526;
+      font-weight: 800;
+      box-shadow: 0 2px 8px rgba(250, 204, 21, 0.35);
+    }
+    .tab-btn:not(.active) {
+      background-color: #1e3a63;
+      color: #e2e8f0;
+      font-weight: 600;
+    }
+    .tab-btn:not(.active):hover {
+      background-color: #294c7e;
+      color: #ffffff;
+    }
+    .dynamics-on .pulse-indicator {
+      animation: softPulse 2s infinite;
+    }
+    @keyframes softPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+    input[type="range"] {
+      accent-color: #112747;
+    }
+    @media print {
+      header, footer, nav, .no-print {
+        display: none !important;
+      }
+      body {
+        background: #ffffff !important;
+      }
+      .surface-card, .surface-sub {
+        box-shadow: none !important;
+        border: 1px solid #94a3b8 !important;
+      }
+    }
+  </style>
+</head>
+<body class="dynamics-on min-h-screen flex flex-col">
+
+  <!-- --------------------------------------------------------------------- -->
+  <!-- HEADER WITH ROSNEFT LOGO BADGE & NAVIGATION TABS                      -->
+  <!-- --------------------------------------------------------------------- -->
+  <header class="bg-gradient-to-r from-[#091526] via-[#112747] to-[#17355e] text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <!-- Left: Corporate Badge + App Title -->
+        <div class="flex flex-wrap items-center gap-3 sm:gap-4 min-w-0">
+          <div class="bg-white rounded-xl px-3.5 py-2 flex items-center gap-2.5 shadow-sm shrink-0" style="min-width: 172px;">
+            <!-- 7-column stepped emblem with yellow lower center -->
+            <svg width="32" height="32" viewBox="0 0 35 36" fill="none" xmlns="http://www.w3.org/2000/svg" class="shrink-0">
+              <!-- Col 1 -->
+              <rect x="1" y="11" width="3.5" height="12" fill="#111111" />
+              <!-- Col 2 -->
+              <rect x="6" y="7" width="3.5" height="19" fill="#111111" />
+              <!-- Col 3 (black top + yellow bottom) -->
+              <rect x="11" y="4" width="3.5" height="16" fill="#111111" />
+              <rect x="11" y="21" width="3.5" height="13" fill="#FACC15" />
+              <!-- Col 4 (tallest center: black top + yellow bottom) -->
+              <rect x="16" y="1" width="3.5" height="17" fill="#111111" />
+              <rect x="16" y="19" width="3.5" height="15" fill="#FACC15" />
+              <!-- Col 5 (black top + yellow bottom) -->
+              <rect x="21" y="4" width="3.5" height="16" fill="#111111" />
+              <rect x="21" y="21" width="3.5" height="13" fill="#FACC15" />
+              <!-- Col 6 -->
+              <rect x="26" y="7" width="3.5" height="19" fill="#111111" />
+              <!-- Col 7 -->
+              <rect x="31" y="11" width="3.5" height="12" fill="#111111" />
+            </svg>
+            <span class="text-[#111111] font-extrabold tracking-wider text-sm sm:text-base whitespace-nowrap">
+              РОСНЕФТЬ
+            </span>
+          </div>
+
+          <div class="min-w-0">
+            <div class="text-xs text-amber-300 font-bold uppercase tracking-wider">
+              Контроль статического уровня жидкости при ТКРС
+            </div>
+            <h1 class="text-base sm:text-xl font-extrabold text-white leading-tight">
+              Инженерный комплекс для подрядных организаций ТКРС
+            </h1>
+          </div>
+        </div>
+
+        <!-- Right: Dynamics Toggle & Packaging Modal Button -->
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" id="btn-dynamics" onclick="toggleDynamics()"
+            class="px-3 py-2 rounded-xl text-xs font-extrabold bg-amber-400 hover:bg-amber-300 text-[#091526] transition shadow-sm">
+            Динамика: ВКЛ
+          </button>
+          <button type="button" onclick="openPackagingModal()"
+            class="px-3 py-2 rounded-xl text-xs font-extrabold bg-emerald-500 hover:bg-emerald-400 text-[#091526] transition shadow-sm">
+            Windows / Android / iOS + QR
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigation Bar -->
+      <nav class="flex flex-wrap gap-2 pt-1" aria-label="Разделы программы">
+        <button type="button" id="tab-btn-learning" onclick="switchTab('learning')" class="tab-btn active px-3.5 py-2 rounded-xl text-xs sm:text-sm">
+          Обучение
+        </button>
+        <button type="button" id="tab-btn-calc" onclick="switchTab('calc')" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm">
+          Калькулятор и разрез
+        </button>
+        <button type="button" id="tab-btn-checklist" onclick="switchTab('checklist')" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm">
+          Чек-лист ТКРС
+        </button>
+        <button type="button" id="tab-btn-audit" onclick="switchTab('audit')" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm">
+          Акт и журнал
+        </button>
+        <button type="button" id="tab-btn-scenarios" onclick="switchTab('scenarios')" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm">
+          Сценарии 15 мин
+        </button>
+        <button type="button" id="tab-btn-quiz" onclick="switchTab('quiz')" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm">
+          Аттестация (20 вопр.)
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- --------------------------------------------------------------------- -->
+  <!-- MAIN CONTENT AREA                                                     -->
+  <!-- --------------------------------------------------------------------- -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- ------------------------------------------------------------------- -->
+    <!-- TAB 1: ОБУЧЕНИЕ (ПО МАТЕРИАЛАМ ПРЕЗЕНТАЦИИ БСУ ПРИ ТКРС)             -->
+    <!-- ------------------------------------------------------------------- -->
+    <section id="tab-panel-learning" class="tab-panel space-y-6">
+      <!-- Intro Banner -->
+      <div class="surface-card p-5 sm:p-6 border-l-4 border-l-amber-400">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div class="space-y-1.5">
+            <span class="inline-block px-2.5 py-0.5 rounded-lg bg-amber-100 text-amber-900 text-xs font-extrabold uppercase">
+              Учебный курс по презентации ТКРС
+            </span>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-[#091526]">
+              Контроль безопасного статического уровня (БСУ) при текущем и капитальном ремонте скважин
+            </h2>
+            <p class="text-sm text-slate-700 leading-relaxed max-w-4xl">
+              Практический разбор физического смысла БСУ, трёх линий защиты от ГНВП, расчёта глубины безопасного уровня и долива, правил проведения серии замеров 4×15 минут и алгоритма действий мастера бригады при поглощении или притоке.
+            </p>
+          </div>
+          <div class="surface-sub p-3.5 shrink-0 text-xs space-y-1">
+            <div class="font-extrabold text-[#091526]">Главная формула безопасности:</div>
+            <div class="font-mono font-bold text-blue-900">H<sub>факт</sub> ≤ H<sub>безоп</sub> &nbsp;|&nbsp; P<sub>гидр</sub> ≥ K<sub>без</sub> × P<sub>пл</sub></div>
+            <div class="text-slate-600">Контроль каждые 12 ч + 4×15 мин на ключевых этапах</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Slide Cards Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Module 1 -->
+        <div class="surface-card p-5 sm:p-6 space-y-4">
+          <div class="flex items-center gap-3">
+            <span class="w-8 h-8 rounded-xl bg-[#112747] text-amber-300 font-mono font-extrabold text-sm flex items-center justify-center shrink-0">01</span>
+            <h3 class="text-base sm:text-lg font-extrabold text-[#091526]">Физика БСУ и три линии защиты от ГНВП</h3>
+          </div>
+          <p class="text-sm text-slate-700 leading-relaxed">
+            <strong>Безопасный статический уровень (БСУ)</strong> — это максимально допустимая глубина от устья скважины до зеркала жидкости глушения, при которой столб жидкости создаёт противодавление на пласт не ниже требуемого уровня с учётом коэффициента безопасности.
+          </p>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+            <div class="surface-sub p-3 border-l-4 border-l-emerald-500">
+              <div class="font-extrabold text-emerald-950">1-я линия защиты</div>
+              <p class="text-slate-700 mt-1">Столб жидкости глушения расчётной плотности и высоты в стволе скважины.</p>
+            </div>
+            <div class="surface-sub p-3 border-l-4 border-l-amber-500">
+              <div class="font-extrabold text-amber-950">2-я линия защиты</div>
+              <p class="text-slate-700 mt-1">Совместная работа столба жидкости и исправного ПВО / запорной арматуры.</p>
+            </div>
+            <div class="surface-sub p-3 border-l-4 border-l-rose-500">
+              <div class="font-extrabold text-rose-950">3-я линия защиты</div>
+              <p class="text-slate-700 mt-1">Ликвидация начавшегося ГНВП стандартными методами с восстановлением 1-й линии.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Module 2 -->
+        <div class="surface-card p-5 sm:p-6 space-y-4">
+          <div class="flex items-center gap-3">
+            <span class="w-8 h-8 rounded-xl bg-[#112747] text-amber-300 font-mono font-extrabold text-sm flex items-center justify-center shrink-0">02</span>
+            <h3 class="text-base sm:text-lg font-extrabold text-[#091526]">Алгоритм расчёта БСУ и величины долива</h3>
+          </div>
+          <div class="space-y-2 text-xs sm:text-sm text-slate-700">
+            <div class="surface-sub p-3 flex items-center justify-between gap-2">
+              <span>Коэффициент безопасности <strong>K<sub>без</sub></strong>:</span>
+              <span class="font-mono font-bold text-[#091526]">1.10 (до 1200 м) / 1.05 (&gt; 1200 м)</span>
+            </div>
+            <div class="surface-sub p-3 flex items-center justify-between gap-2">
+              <span>Требуемое давление на кровле пласта:</span>
+              <span class="font-mono font-bold text-[#091526]">P<sub>треб</sub> = P<sub>пл</sub> × K<sub>без</sub></span>
+            </div>
+            <div class="surface-sub p-3 flex items-center justify-between gap-2">
+              <span>Фактическое гидростатическое давление:</span>
+              <span class="font-mono font-bold text-[#091526]">P<sub>факт</sub> = ρ × g × (L<sub>кр</sub> − H<sub>ст</sub>)</span>
+            </div>
+            <div class="surface-sub p-3 flex items-center justify-between gap-2">
+              <span>Безопасный уровень от устья (БСУ):</span>
+              <span class="font-mono font-bold text-blue-900">H<sub>безоп</sub> = L<sub>кр</sub> − (P<sub>треб</sub> × 101.97 / ρ)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Module 3 -->
+        <div class="surface-card p-5 sm:p-6 space-y-4">
+          <div class="flex items-center gap-3">
+            <span class="w-8 h-8 rounded-xl bg-[#112747] text-amber-300 font-mono font-extrabold text-sm flex items-center justify-center shrink-0">03</span>
+            <h3 class="text-base sm:text-lg font-extrabold text-[#091526]">Ключевые точки и периодичность замеров</h3>
+          </div>
+          <ul class="space-y-2 text-xs sm:text-sm text-slate-700">
+            <li class="surface-sub p-3">
+              <strong>Технологический отстой после глушения:</strong> не менее <strong>2 часов</strong> до разгерметизации устья (срыва планшайбы).
+            </li>
+            <li class="surface-sub p-3">
+              <strong>4 обязательных этапа для серии 4 замера × 15 мин (1 час):</strong>
+              1) после глушения перед срывом планшайбы; 2) перед монтажом УЭЦН; 3) перед и после перфорации; 4) после освоения / свабирования.
+            </li>
+            <li class="surface-sub p-3">
+              <strong>Текущий контроль бригадой ТКРС:</strong> замер статического уровня каждые <strong>12 часов</strong> в течение вахты независимо от категории скважины.
+            </li>
+            <li class="surface-sub p-3">
+              <strong>Обновление расчёта БСУ цехом добычи (телефонограммой):</strong> I категория — раз в <strong>3 суток</strong>, II категория — раз в <strong>10 суток</strong>, III категория — раз в <strong>14 суток</strong>.
+            </li>
+          </ul>
+        </div>
+
+        <!-- Module 4 -->
+        <div class="surface-card p-5 sm:p-6 space-y-4">
+          <div class="flex items-center gap-3">
+            <span class="w-8 h-8 rounded-xl bg-[#112747] text-amber-300 font-mono font-extrabold text-sm flex items-center justify-center shrink-0">04</span>
+            <h3 class="text-base sm:text-lg font-extrabold text-[#091526]">Матрица решений по динамике уровня за 1 час</h3>
+          </div>
+          <div class="space-y-2.5 text-xs sm:text-sm">
+            <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-950">
+              <div class="font-extrabold">1. Уровень стабилен (изменение 0 м за 4 замера)</div>
+              <p class="mt-1">Продолжаем ремонт. При СПО выполняем обязательный долив скважины в объёме поднимаемого металла (НКТ, кабель, ПЭД/ЭЦН).</p>
+            </div>
+            <div class="p-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-950">
+              <div class="font-extrabold">2. Уровень снижается (глубина H<sub>ст</sub> растёт — поглощение)</div>
+              <p class="mt-1">Доливаем скважину до отметки не ниже H<sub>безоп</sub> и проводим повторную часовую серию (4×15 мин) для определения темпа поглощения и графика периодического долива.</p>
+            </div>
+            <div class="p-3 rounded-xl bg-rose-50 border border-rose-300 text-rose-950">
+              <div class="font-extrabold">3. Уровень поднимается вверх (глубина H<sub>ст</sub> уменьшается — приток)</div>
+              <p class="mt-1">Немедленно остановить работы, загерметизировать устье, провести повторное глушение с перерасчётом плотности по уточнённому пластовому давлению.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Module 5: MIKON Echo Sounder Field Guide -->
+      <div class="surface-card p-5 sm:p-6 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-3">
+          <div class="flex items-center gap-3">
+            <span class="w-8 h-8 rounded-xl bg-[#112747] text-amber-300 font-mono font-extrabold text-sm flex items-center justify-center shrink-0">05</span>
+            <h3 class="text-base sm:text-lg font-extrabold text-[#091526]">Практическая памятка по работе с уровнемером МИКОН на кусте</h3>
+          </div>
+          <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 text-xs font-bold">
+            Отсечение помех и контроль достоверности эхограммы
+          </span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 text-xs sm:text-sm">
+          <div class="surface-sub p-3.5 space-y-1">
+            <div class="font-extrabold text-[#091526]">1. Скорость звука в газе</div>
+            <p class="text-slate-700">Проверяйте настройку скорости звука по затрубному давлению и составу газа (обычно 330–370 м/с). Ошибка в скорости даёт погрешность глубины до 10–15%.</p>
+          </div>
+          <div class="surface-sub p-3.5 space-y-1">
+            <div class="font-extrabold text-[#091526]">2. Пена в затрубном пространстве</div>
+            <p class="text-slate-700">При вспенивании жидкости эхограмма даёт размытый многоступенчатый отклик. Выдержите отстой или стравите избыточную газовую шапку перед замером.</p>
+          </div>
+          <div class="surface-sub p-3.5 space-y-1">
+            <div class="font-extrabold text-[#091526]">3. Ложные отбивки от муфт и АСПО</div>
+            <p class="text-slate-700">Не принимайте регулярные пики от муфт НКТ (через каждые 9.5–10.5 м) или сужения парафина за зеркало жидкости — сверяйте амплитуду главного отражения.</p>
+          </div>
+          <div class="surface-sub p-3.5 space-y-1">
+            <div class="font-extrabold text-[#091526]">4. Герметичность подключения</div>
+            <p class="text-slate-700">Перед выстрелом/импульсом убедитесь в плотной посадке датчика на затрубную задвижку и отсутствии утечек газа, искажающих акустический сигнал.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mini Interactive Express Check -->
+      <div class="surface-card p-5 sm:p-6">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
+          <div>
+            <h3 class="text-base sm:text-lg font-extrabold text-[#091526]">Экспресс-тренажёр формулы БСУ (со слайда презентации)</h3>
+            <p class="text-xs sm:text-sm text-slate-600">Проверьте наглядно, как изменение пластового давления и плотности влияет на безопасный уровень.</p>
+          </div>
+          <span class="px-3 py-1 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 font-mono text-xs font-bold">
+            Интерактивный расчёт
+          </span>
+        </div>
+        <div id="mini-calc-box" class="grid grid-cols-1 md:grid-cols-4 gap-4"></div>
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------------------------- -->
+    <!-- TAB 2: КАЛЬКУЛЯТОР И РАЗРЕЗ СКВАЖИНЫ                                -->
+    <!-- ------------------------------------------------------------------- -->
+    <section id="tab-panel-calc" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left Controls -->
+        <div class="lg:col-span-5 surface-card p-5 sm:p-6 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+            <h2 class="text-base sm:text-lg font-extrabold text-[#091526]">Исходные параметры скважины</h2>
+            <button type="button" onclick="resetCalcDefaults()"
+              class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold">
+              Сброс примера
+            </button>
+          </div>
+
+          <div class="space-y-3 text-xs sm:text-sm">
+            <div>
+              <div class="flex justify-between font-bold text-slate-800 mb-1">
+                <span>Глубина верхних дыр перфорации L<sub>кр</sub>, м</span>
+                <span id="val-lkr" class="font-mono text-[#112747]">1850 м</span>
+              </div>
+              <input id="inp-lkr" type="range" min="600" max="3500" step="10" value="1850" oninput="recalculateAll()" class="w-full" />
+            </div>
+
+            <div>
+              <div class="flex justify-between font-bold text-slate-800 mb-1">
+                <span>Пластовое давление P<sub>пл</sub>, МПа</span>
+                <span id="val-ppl" class="font-mono text-[#112747]">16.5 МПа</span>
+              </div>
+              <input id="inp-ppl" type="range" min="4" max="42" step="0.1" value="16.5" oninput="recalculateAll()" class="w-full" />
+            </div>
+
+            <div>
+              <div class="flex justify-between font-bold text-slate-800 mb-1">
+                <span>Плотность жидкости глушения ρ, кг/м³</span>
+                <span id="val-rho" class="font-mono text-[#112747]">1040 кг/м³</span>
+              </div>
+              <input id="inp-rho" type="range" min="1000" max="1450" step="5" value="1040" oninput="recalculateAll()" class="w-full" />
+            </div>
+
+            <div>
+              <div class="flex justify-between font-bold text-slate-800 mb-1">
+                <span>Фактический статический уровень H<sub>факт</sub>, м</span>
+                <span id="val-hfact" class="font-mono text-[#112747]">180 м</span>
+              </div>
+              <input id="inp-hfact" type="range" min="0" max="1200" step="5" value="180" oninput="recalculateAll()" class="w-full" />
+            </div>
+
+            <div>
+              <div class="flex justify-between font-bold text-slate-800 mb-1">
+                <span>Внутренний диаметр ЭК (для объёма долива), мм</span>
+                <span id="val-dk" class="font-mono text-[#112747]">130 мм</span>
+              </div>
+              <select id="inp-dk" onchange="recalculateAll()" class="w-full p-2.5 rounded-xl border border-slate-300 bg-white font-semibold text-slate-800">
+                <option value="124">124 мм (ЭК 140×8.0 мм — V = 0.0121 м³/м)</option>
+                <option value="130" selected>130 мм (ЭК 146×8.0 мм — V = 0.0133 м³/м)</option>
+                <option value="150">150 мм (ЭК 168×9.0 мм — V = 0.0177 м³/м)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Status Card -->
+          <div id="calc-verdict-box" class="p-4 rounded-xl border-2"></div>
+        </div>
+
+        <!-- Middle Calculated Metrics -->
+        <div class="lg:col-span-4 surface-card p-5 sm:p-6 space-y-4">
+          <h2 class="text-base sm:text-lg font-extrabold text-[#091526] border-b border-slate-200 pb-3">
+            Результаты гидродинамического расчёта
+          </h2>
+          <div id="calc-metrics-list" class="space-y-2.5 text-xs sm:text-sm"></div>
+        </div>
+
+        <!-- Right Wellbore SVG Cross Section -->
+        <div class="lg:col-span-3 surface-card p-5 flex flex-col items-center justify-between">
+          <div class="w-full text-center border-b border-slate-200 pb-2.5">
+            <h3 class="text-sm font-extrabold text-[#091526]">Схема ствола скважины</h3>
+            <p class="text-xs text-slate-500">Соотношение H<sub>факт</sub> и H<sub>безоп</sub></p>
+          </div>
+          <svg id="wellbore-svg" viewBox="0 0 240 420" class="w-full max-w-[230px] h-auto my-2"></svg>
+          <div class="w-full text-[11px] text-slate-600 space-y-1 border-t border-slate-200 pt-2">
+            <div class="flex items-center gap-2"><span class="w-3 h-3 rounded bg-amber-400 inline-block"></span> Граница БСУ (H<sub>безоп</sub>)</div>
+            <div class="flex items-center gap-2"><span class="w-3 h-3 rounded bg-sky-500 inline-block"></span> Фактический уровень (H<sub>факт</sub>)</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------------------------- -->
+    <!-- TAB 3: ЧЕК-ЛИСТ МАСТЕРА ТКРС                                        -->
+    <!-- ------------------------------------------------------------------- -->
+    <section id="tab-panel-checklist" class="tab-panel hidden space-y-6">
+      <div class="surface-card p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-lg sm:text-xl font-extrabold text-[#091526]">Операционный чек-лист мастера бригады ТКРС</h2>
+          <p class="text-sm text-slate-600 mt-1">Поэтапный контроль статического уровня от приёмки скважины из глушения до сдачи после освоения.</p>
+        </div>
+        <div class="flex items-center gap-3 shrink-0">
+          <div id="checklist-progress-badge" class="px-3.5 py-2 rounded-xl bg-[#112747] text-amber-300 font-mono font-extrabold text-sm">
+            0 / 8 выполнено
+          </div>
+          <button type="button" onclick="resetTkrsChecklist()"
+            class="px-3.5 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-900 text-xs font-extrabold">
+            Сбросить
+          </button>
+        </div>
+      </div>
+
+      <div id="checklist-items-container" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- ------------------------------------------------------------------- -->
+    <!-- TAB 4: АКТ И ВАХТОВЫЙ ЖУРНАЛ (ИНСПЕКТОР ОШИБОК)                     -->
+    <!-- ------------------------------------------------------------------- -->
+    <section id="tab-panel-audit" class="tab-panel hidden space-y-6">
+      <div class="surface-card p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-lg sm:text-xl font-extrabold text-[#091526]">Инспектор оформления вахтового журнала и акта замера</h2>
+          <p class="text-sm text-slate-600 mt-1">Переключайте режим между образцом с типичными нарушениями и эталонным заполнением для проверки супервайзером.</p>
+        </div>
+        <div class="flex gap-2 shrink-0">
+          <button type="button" id="btn-audit-bad" onclick="setAuditMode('bad')"
+            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-rose-600 text-white shadow-sm">
+            Образец с ошибками (5 нарушений)
+          </button>
+          <button type="button" id="btn-audit-good" onclick="setAuditMode('good')"
+            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-slate-200 text-slate-900">
+            Эталонное заполнение
+          </button>
+        </div>
+      </div>
+
+      <div id="audit-content-area" class="grid grid-cols-1 lg:grid-cols-12 gap-6"></div>
+    </section>
+
+    <!-- ------------------------------------------------------------------- -->
+    <!-- TAB 5: СЦЕНАРИИ 15 МИН (ТРЕНАЖЁР ПО ДИНАМИКЕ ЗАМЕРОВ)               -->
+    <!-- ------------------------------------------------------------------- -->
+    <section id="tab-panel-scenarios" class="tab-panel hidden space-y-6">
+      <div class="surface-card p-5 sm:p-6 space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg sm:text-xl font-extrabold text-[#091526]">Практические сценарии серии замеров (4 замера × 15 мин)</h2>
+            <p class="text-sm text-slate-600">Выберите производственную ситуацию, оцените динамику уровня за 1 час и примите правильное решение.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" id="scen-btn-0" onclick="loadScenario(0)" class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-[#112747] text-amber-300">
+              Сценарий 1: Стабильный
+            </button>
+            <button type="button" id="scen-btn-1" onclick="loadScenario(1)" class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-slate-200 text-slate-900">
+              Сценарий 2: Поглощение
+            </button>
+            <button type="button" id="scen-btn-2" onclick="loadScenario(2)" class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-slate-200 text-slate-900">
+              Сценарий 3: Приток (ГНВП)
+            </button>
+          </div>
+        </div>
+        <div id="scenario-board" class="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-2"></div>
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------------------------- -->
+    <!-- TAB 6: АТТЕСТАЦИЯ (БАНК 26 ВОПРОСОВ, ПО 20 В БИЛЕТЕ, БЕЗ ПОВТОРОВ)  -->
+    <!-- ------------------------------------------------------------------- -->
+    <section id="tab-panel-quiz" class="tab-panel hidden space-y-6">
+      <div class="surface-card p-5 space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-lg sm:text-xl font-extrabold text-[#091526]">
+              Аттестация мастера бригады ТКРС (банк 26 вопросов по курсу БСУ)
+            </h2>
+            <p class="text-sm text-slate-700 mt-1">
+              Билет формируется по <strong>20 вопросов</strong>. Заполните данные аттестуемого для формирования протокола проверки знаний.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0 no-print">
+            <button type="button" id="btn-quiz-20" onclick="launchRandomTicket(20)"
+              class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-amber-400 hover:bg-amber-300 text-[#091526] transition shadow-sm">
+              Новый билет (20 вопросов)
+            </button>
+            <button type="button" onclick="printExamProtocol()"
+              class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-[#112747] hover:bg-[#1e3a63] text-white transition shadow-sm">
+              Печать / PDF протокола
+            </button>
+          </div>
+        </div>
+
+        <!-- Candidate Metadata Form -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 border-t border-slate-200 text-xs sm:text-sm">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1" for="exam-fio">ФИО аттестуемого</label>
+            <input id="exam-fio" type="text" placeholder="Например: Иванов Сергей Петрович" oninput="refreshTicketSummary()"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold text-slate-900 focus:outline-none focus:border-[#112747]" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1" for="exam-role">Должность / разряд</label>
+            <input id="exam-role" type="text" placeholder="Например: Мастер бригады ТКРС" oninput="refreshTicketSummary()"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold text-slate-900 focus:outline-none focus:border-[#112747]" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1" for="exam-crew">Подрядная организация / бригада</label>
+            <input id="exam-crew" type="text" placeholder="Например: ООО «РН-Сервис», Бр. № 14" oninput="refreshTicketSummary()"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold text-slate-900 focus:outline-none focus:border-[#112747]" />
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div id="quiz-list-container" class="lg:col-span-8 space-y-4"></div>
+
+        <div class="lg:col-span-4">
+          <div class="surface-card p-6 border-2 border-[#112747] space-y-4 sticky top-24">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+              <div>
+                <div class="text-xs font-extrabold uppercase text-amber-800">Протокол проверки</div>
+                <h3 class="text-lg font-extrabold text-[#091526]">
+                  Билет № <span id="quiz-ticket-num">1</span> (<span id="quiz-ticket-size">20</span> вопр.)
+                </h3>
+              </div>
+              <div id="quiz-score-pill" class="px-3 py-1.5 rounded-xl bg-[#112747] text-amber-300 font-mono font-extrabold text-base">
+                0/20
+              </div>
+            </div>
+
+            <div class="surface-sub p-3 text-xs space-y-1">
+              <div><span class="text-slate-500">Сотрудник:</span> <strong id="proto-fio" class="text-[#091526]">Не указан</strong></div>
+              <div><span class="text-slate-500">Должность:</span> <strong id="proto-role" class="text-[#091526]">Не указана</strong></div>
+              <div><span class="text-slate-500">Бригада:</span> <strong id="proto-crew" class="text-[#091526]">Не указана</strong></div>
+              <div><span class="text-slate-500">Дата:</span> <strong id="proto-date" class="font-mono text-[#091526]"></strong></div>
+            </div>
+
+            <div class="space-y-2 text-xs sm:text-sm">
+              <div class="flex justify-between py-1 border-b border-slate-100">
+                <span class="text-slate-600">Отвечено:</span>
+                <span id="quiz-answered-stat" class="font-mono font-bold text-[#091526]">0 / 20</span>
+              </div>
+              <div class="flex justify-between py-1 border-b border-slate-100">
+                <span class="text-slate-600">Новых в текущем цикле:</span>
+                <span id="quiz-unseen-stat" class="font-mono font-bold text-emerald-800">26 / 26</span>
+              </div>
+              <div class="flex justify-between py-1 border-b border-slate-100">
+                <span class="text-slate-600">Проходной порог:</span>
+                <span class="font-mono font-bold text-slate-800">80% (16 из 20)</span>
+              </div>
+              <div class="flex justify-between py-1">
+                <span class="text-slate-600">Статус:</span>
+                <span id="quiz-status-text" class="font-extrabold text-amber-800">В процессе</span>
+              </div>
+            </div>
+
+            <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+              <div id="quiz-bar-fill" class="h-full bg-amber-500 transition-all duration-300" style="width: 0%;"></div>
+            </div>
+
+            <div id="quiz-summary-box" class="surface-sub p-3.5 text-xs text-slate-700 leading-relaxed">
+              Выберите ответы на 20 вопросов билета. Для формирования нового случайного билета нажмите «Новый билет (20 вопросов)».
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- --------------------------------------------------------------------- -->
+  <!-- FOOTER                                                                -->
+  <!-- --------------------------------------------------------------------- -->
+  <footer class="bg-[#091526] text-slate-300 text-xs py-4 px-4 sm:px-6 mt-8">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+      <div>Инженерный тренажёр контроля безопасного статического уровня жидкости при ТКРС</div>
+      <div class="text-slate-400">Автономная версия для Windows, Android и iPhone (iOS)</div>
+    </div>
+  </footer>
+
+  <!-- --------------------------------------------------------------------- -->
+  <!-- PACKAGING MODAL (WINDOWS / ANDROID / IOS + QR GENERATOR)              -->
+  <!-- --------------------------------------------------------------------- -->
+  <div id="packaging-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="surface-card max-w-4xl w-full p-5 sm:p-6 space-y-5 my-auto">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+        <div>
+          <span class="text-[11px] font-extrabold uppercase text-emerald-700">Единое кроссплатформенное решение</span>
+          <h3 class="text-lg sm:text-xl font-extrabold text-[#091526]">Установка на Windows, Android, iPhone (iOS) и QR-код</h3>
+        </div>
+        <button type="button" onclick="closePackagingModal()" class="px-3.5 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 font-extrabold text-xs sm:text-sm text-slate-900">
+          Закрыть
+        </button>
+      </div>
+
+      <!-- Direct Offline Download Banner -->
+      <div class="p-4 rounded-xl bg-[#112747] text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="space-y-1">
+          <div class="text-sm font-extrabold text-amber-300">Готовый автономный файл комплекса (работает без интернета)</div>
+          <p class="text-xs text-slate-200">Скачайте единый файл программы — он открывается на любом ПК Windows, планшете Android или передаётся в мессенджере.</p>
+        </div>
+        <button type="button" onclick="downloadStandaloneHtml()"
+          class="px-4 py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-[#091526] font-extrabold text-xs sm:text-sm shrink-0 shadow-sm">
+          Скачать файл программы (.html)
+        </button>
+      </div>
+
+      <!-- 3 Platforms Grid -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs sm:text-sm text-slate-700">
+        <div class="surface-sub p-4 space-y-1.5 border-t-4 border-t-blue-600">
+          <div class="font-extrabold text-[#091526] text-base">1. Windows (ПК / ноутбук)</div>
+          <p><strong>Быстрый запуск:</strong> сохраните файл <code class="font-mono bg-slate-200 px-1 rounded">index.html</code> и откройте двойным кликом.</p>
+          <p><strong>Как ярлык программы:</strong> в Edge/Chrome нажмите меню <code class="font-mono">⋮ → Приложения → Установить как приложение</code>.</p>
+        </div>
+
+        <div class="surface-sub p-4 space-y-1.5 border-t-4 border-t-emerald-600">
+          <div class="font-extrabold text-[#091526] text-base">2. Android (телефон / планшет)</div>
+          <p><strong>Вариант А (через QR):</strong> отсканируйте QR-код справа в Chrome и нажмите <code class="font-mono">⋮ → Добавить на гл. экран</code> (работает офлайн).</p>
+          <p><strong>Вариант Б (APK):</strong> сборка через <code class="font-mono">Capacitor / Cordova</code> из каталога <code class="font-mono">www/</code>.</p>
+        </div>
+
+        <div class="surface-sub p-4 space-y-1.5 border-t-4 border-t-slate-800">
+          <div class="font-extrabold text-[#091526] text-base">3. iPhone / iPad (iOS)</div>
+          <p>Для iOS отдельный установочный файл не требуется и аккаунт разработчика Apple не нужен:</p>
+          <p>Откройте ссылку по QR-коду в <strong>Safari</strong> → нажмите <strong>«Поделиться»</strong> (квадрат со стрелкой вверх) → <strong>«На экран Домой»</strong>.</p>
+        </div>
+      </div>
+
+      <!-- QR Code Generator Section -->
+      <div class="surface-sub p-4 grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+        <div class="md:col-span-7 space-y-2.5">
+          <div class="font-extrabold text-sm sm:text-base text-[#091526]">Генератор QR-кода для перехода с Android и iPhone</div>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            Укажите ссылку на размещённую страницу (например, внутренний портал предприятия, GitHub Pages или локальный адрес Wi-Fi на кусте) и нажмите кнопку — мастера смогут отсканировать код камерой телефона.
+          </p>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="qr-url-input" type="text" placeholder="https://tkrs-bsu.company.ru"
+              class="flex-1 px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-mono text-slate-900" />
+            <button type="button" onclick="generateQrCode()"
+              class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-[#091526] font-extrabold text-xs sm:text-sm shrink-0">
+              Сгенерировать QR-код
+            </button>
+          </div>
+          <div id="qr-status-hint" class="text-[11px] text-slate-500">
+            После генерации распечатайте QR-код или покажите с экрана для установки на смартфон.
+          </div>
+        </div>
+
+        <div class="md:col-span-5 flex flex-col items-center justify-center bg-white border border-slate-200 rounded-xl p-3">
+          <img id="qr-preview-img" alt="QR-код для перехода в программу"
+            class="w-40 h-40 object-contain rounded-lg border border-slate-100"
+            src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=https%3A%2F%2Ftkrs-bsu-rosneft.local"
+            onerror="this.src='https://placehold.co/200x200/091526/FACC15?text=QR+TKRS+BSU'" />
+          <span class="text-[11px] font-bold text-slate-600 mt-1.5 text-center">Наведите камеру Android или iPhone</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- --------------------------------------------------------------------- -->
+  <!-- JAVASCRIPT APPLICATION LOGIC                                          -->
+  <!-- --------------------------------------------------------------------- -->
+  <script>
+    // ---------------------------------------------------------------------
+    // A. NAVIGATION & UI STATE
+    // ---------------------------------------------------------------------
+    const TAB_IDS = ['learning', 'calc', 'checklist', 'audit', 'scenarios', 'quiz'];
+    let dynamicsEnabled = true;
+
+    function switchTab(tabId) {
+      TAB_IDS.forEach(id => {
+        const panel = document.getElementById(`tab-panel-${id}`);
+        const btn = document.getElementById(`tab-btn-${id}`);
+        if (panel) panel.classList.toggle('hidden', id !== tabId);
+        if (btn) btn.classList.toggle('active', id === tabId);
+      });
+    }
+
+    function toggleDynamics() {
+      dynamicsEnabled = !dynamicsEnabled;
+      document.body.classList.toggle('dynamics-on', dynamicsEnabled);
+      const btn = document.getElementById('btn-dynamics');
+      btn.textContent = dynamicsEnabled ? 'Динамика: ВКЛ' : 'Динамика: ВЫКЛ';
+      btn.className = dynamicsEnabled
+        ? 'px-3 py-2 rounded-xl text-xs font-extrabold bg-amber-400 hover:bg-amber-300 text-[#091526] transition shadow-sm'
+        : 'px-3 py-2 rounded-xl text-xs font-extrabold bg-slate-600 hover:bg-slate-500 text-white transition shadow-sm';
+    }
+
+    function openPackagingModal() {
+      const modal = document.getElementById('packaging-modal');
+      const input = document.getElementById('qr-url-input');
+      if (input && !input.value.trim()) {
+        const currentHref = window.location.href;
+        input.value = currentHref.startsWith('http') ? currentHref : 'https://tkrs-bsu-portal.ru';
+      }
+      generateQrCode();
+      modal.classList.remove('hidden');
+    }
+
+    function closePackagingModal() {
+      document.getElementById('packaging-modal').classList.add('hidden');
+    }
+
+    function generateQrCode() {
+      const input = document.getElementById('qr-url-input');
+      const img = document.getElementById('qr-preview-img');
+      const hint = document.getElementById('qr-status-hint');
+      if (!input || !img) return;
+      const rawUrl = input.value.trim() || 'https://tkrs-bsu-portal.ru';
+      const encoded = encodeURIComponent(rawUrl);
+      img.src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=8&data=${encoded}`;
+      if (hint) {
+        hint.textContent = `QR-код сформирован для адреса: ${rawUrl}`;
+      }
+    }
+
+    function downloadStandaloneHtml() {
+      const fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'TKRS_BSU_Complex.html';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function printExamProtocol() {
+      refreshTicketSummary();
+      window.print();
+    }
+
+    function closePackagingModal() {
+      document.getElementById('packaging-modal').classList.add('hidden');
+    }
+
+    // ---------------------------------------------------------------------
+    // B. MINI EXPRESS CALC IN LEARNING TAB
+    // ---------------------------------------------------------------------
+    let miniPpl = 18.0;
+    let miniRho = 1060;
+
+    function renderMiniCalc() {
+      const lkr = 2000;
+      const kBez = 1.05;
+      const pReq = +(miniPpl * kBez).toFixed(2);
+      const hCol = (pReq * 101.97) / miniRho;
+      const hBez = Math.max(0, Math.round(lkr - hCol));
+
+      const box = document.getElementById('mini-calc-box');
+      box.innerHTML = `
+        <div class="surface-sub p-3.5 space-y-2">
+          <div class="text-xs font-bold text-slate-600">Кровля пласта L<sub>кр</sub> (фикс.)</div>
+          <div class="text-lg font-mono font-extrabold text-[#091526]">2000 м (K<sub>без</sub> = 1.05)</div>
+          <div class="text-[11px] text-slate-500">Глубина &gt; 1200 м</div>
+        </div>
+        <div class="surface-sub p-3.5 space-y-2">
+          <div class="flex justify-between text-xs font-bold text-slate-700">
+            <span>P<sub>пл</sub>, МПа</span>
+            <span class="font-mono text-blue-900">${miniPpl.toFixed(1)} МПа</span>
+          </div>
+          <input type="range" min="10" max="30" step="0.5" value="${miniPpl}"
+            oninput="miniPpl = parseFloat(this.value); renderMiniCalc();" class="w-full" />
+          <div class="text-[11px] text-slate-500">P<sub>треб</sub> = ${pReq} МПа</div>
+        </div>
+        <div class="surface-sub p-3.5 space-y-2">
+          <div class="flex justify-between text-xs font-bold text-slate-700">
+            <span>Плотность ρ, кг/м³</span>
+            <span class="font-mono text-blue-900">${miniRho} кг/м³</span>
+          </div>
+          <input type="range" min="1000" max="1350" step="10" value="${miniRho}"
+            oninput="miniRho = parseInt(this.value, 10); renderMiniCalc();" class="w-full" />
+          <div class="text-[11px] text-slate-500">Высота столба: ${Math.round(hCol)} м</div>
+        </div>
+        <div class="p-3.5 rounded-xl bg-[#112747] text-white flex flex-col justify-center">
+          <div class="text-xs text-amber-300 font-bold uppercase">Расчётный БСУ (H<sub>безоп</sub>)</div>
+          <div class="text-2xl font-mono font-extrabold mt-1">${hBez} м от устья</div>
+          <div class="text-[11px] text-slate-300 mt-1">Уровень ниже ${hBez} м запрещён</div>
+        </div>
+      `;
+    }
+
+    // ---------------------------------------------------------------------
+    // C. MAIN HYDRAULIC CALCULATOR & WELLBORE SVG
+    // ---------------------------------------------------------------------
+    function resetCalcDefaults() {
+      document.getElementById('inp-lkr').value = 1850;
+      document.getElementById('inp-ppl').value = 16.5;
+      document.getElementById('inp-rho').value = 1040;
+      document.getElementById('inp-hfact').value = 180;
+      document.getElementById('inp-dk').value = '130';
+      recalculateAll();
+    }
+
+    function recalculateAll() {
+      const lkr = parseFloat(document.getElementById('inp-lkr').value);
+      const ppl = parseFloat(document.getElementById('inp-ppl').value);
+      const rho = parseFloat(document.getElementById('inp-rho').value);
+      const hfact = parseFloat(document.getElementById('inp-hfact').value);
+      const dk = parseFloat(document.getElementById('inp-dk').value);
+
+      document.getElementById('val-lkr').textContent = `${lkr} м`;
+      document.getElementById('val-ppl').textContent = `${ppl.toFixed(1)} МПа`;
+      document.getElementById('val-rho').textContent = `${rho} кг/м³`;
+      document.getElementById('val-hfact').textContent = `${hfact} м`;
+      document.getElementById('val-dk').textContent = `${dk} мм`;
+
+      const kBez = lkr <= 1200 ? 1.10 : 1.05;
+      const pReq = ppl * kBez;
+      const colFact = Math.max(0, lkr - hfact);
+      const pFact = (rho * 9.80665 * colFact) / 1e6;
+      const reqCol = (pReq * 1e6) / (rho * 9.80665);
+      const hBez = Math.max(0, lkr - reqCol);
+
+      const deltaH = hfact - hBez; // > 0 means deficit (level is deeper than safe)
+      const areaM2 = Math.PI * Math.pow(dk / 2000, 2);
+      const volTopUp = deltaH > 0 ? deltaH * areaM2 : 0;
+      const safetyRatio = ppl > 0 ? pFact / ppl : 0;
+
+      const isSafe = hfact <= hBez && pFact >= pReq;
+
+      const verdictBox = document.getElementById('calc-verdict-box');
+      if (isSafe) {
+        verdictBox.className = 'p-4 rounded-xl border-2 bg-emerald-50 border-emerald-500 text-emerald-950 space-y-1';
+        verdictBox.innerHTML = `
+          <div class="font-extrabold text-sm">СОСТОЯНИЕ БЕЗОПАСНОЕ (БСУ ОБЕСПЕЧЕН)</div>
+          <p class="text-xs leading-relaxed">
+            Фактический уровень <strong>${hfact} м</strong> выше критической отметки <strong>${hBez.toFixed(1)} м</strong> (запас по высоте столба <strong>${Math.abs(deltaH).toFixed(1)} м</strong>). Долив для выравнивания БСУ не требуется.
+          </p>
+        `;
+      } else {
+        verdictBox.className = 'p-4 rounded-xl border-2 bg-rose-50 border-rose-500 text-rose-950 space-y-1';
+        verdictBox.innerHTML = `
+          <div class="font-extrabold text-sm">ОПАСНО! УРОВЕНЬ НИЖЕ БЕЗОПАСНОГО (ДЕФИЦИТ СТОЛБА)</div>
+          <p class="text-xs leading-relaxed">
+            Уровень просел ниже БСУ на <strong>${deltaH.toFixed(1)} м</strong>. Необходимо немедленно долить <strong>${volTopUp.toFixed(2)} м³</strong> жидкости плотностью ${rho} кг/м³ до отметки ≤ ${hBez.toFixed(1)} м.
+          </p>
+        `;
+      }
+
+      document.getElementById('calc-metrics-list').innerHTML = `
+        <div class="surface-sub p-3 flex justify-between items-center">
+          <span class="text-slate-600">Коэффициент безопасности K<sub>без</sub>:</span>
+          <span class="font-mono font-extrabold text-[#091526]">${kBez.toFixed(2)} (${lkr <= 1200 ? 'до 1200 м' : '> 1200 м'})</span>
+        </div>
+        <div class="surface-sub p-3 flex justify-between items-center">
+          <span class="text-slate-600">Требуемое давление P<sub>треб</sub>:</span>
+          <span class="font-mono font-extrabold text-[#091526]">${pReq.toFixed(2)} МПа</span>
+        </div>
+        <div class="surface-sub p-3 flex justify-between items-center">
+          <span class="text-slate-600">Фактическое давление P<sub>факт</sub>:</span>
+          <span class="font-mono font-extrabold ${isSafe ? 'text-emerald-700' : 'text-rose-700'}">${pFact.toFixed(2)} МПа</span>
+        </div>
+        <div class="surface-sub p-3 flex justify-between items-center">
+          <span class="text-slate-600">Фактический коэффициент репрессии:</span>
+          <span class="font-mono font-extrabold text-[#091526]">${safetyRatio.toFixed(3)}</span>
+        </div>
+        <div class="p-3 rounded-xl bg-[#112747] text-white flex justify-between items-center">
+          <span class="text-amber-300 font-bold">Безопасный уровень H<sub>безоп</sub>:</span>
+          <span class="font-mono font-extrabold text-base">${hBez.toFixed(1)} м</span>
+        </div>
+        <div class="surface-sub p-3 flex justify-between items-center">
+          <span class="text-slate-600">Требуемый объём долива до БСУ:</span>
+          <span class="font-mono font-extrabold ${volTopUp > 0 ? 'text-rose-700' : 'text-emerald-700'}">${volTopUp.toFixed(2)} м³</span>
+        </div>
+      `;
+
+      renderWellboreSvg(lkr, hBez, hfact, isSafe);
+    }
+
+    function renderWellboreSvg(lkr, hBez, hfact, isSafe) {
+      const svg = document.getElementById('wellbore-svg');
+      const topY = 30;
+      const botY = 380;
+      const heightPx = botY - topY;
+
+      const yBez = topY + Math.min(1, Math.max(0, hBez / lkr)) * heightPx;
+      const yFact = topY + Math.min(1, Math.max(0, hfact / lkr)) * heightPx;
+
+      svg.innerHTML = `
+        <!-- Surface wellhead -->
+        <rect x="65" y="12" width="110" height="18" rx="4" fill="#112747" />
+        <text x="120" y="24" text-anchor="middle" fill="#facc15" font-size="10" font-weight="bold">УСТЬЕ (0 м)</text>
+
+        <!-- Casing pipe -->
+        <rect x="85" y="${topY}" width="70" height="${heightPx}" fill="#e2e8f0" stroke="#334155" stroke-width="2" />
+
+        <!-- Fluid column -->
+        <rect x="87" y="${yFact}" width="66" height="${Math.max(0, botY - yFact)}" fill="${isSafe ? '#38bdf8' : '#fb7185'}" fill-opacity="0.75" />
+
+        <!-- Perforation zone -->
+        <rect x="80" y="${botY - 14}" width="80" height="14" fill="#0f172a" />
+        <text x="120" y="${botY + 16}" text-anchor="middle" fill="#0f172a" font-size="10" font-weight="bold">Кровля пласта: ${lkr} м</text>
+
+        <!-- BSU safe line -->
+        <line x1="40" y1="${yBez}" x2="200" y2="${yBez}" stroke="#d97706" stroke-width="2.5" stroke-dasharray="5,3" />
+        <rect x="12" y="${yBez - 11}" width="68" height="16" rx="4" fill="#fef3c7" stroke="#d97706" />
+        <text x="46" y="${yBez}" text-anchor="middle" fill="#92400e" font-size="9" font-weight="bold">БСУ ${Math.round(hBez)}м</text>
+
+        <!-- Fact level line -->
+        <line x1="40" y1="${yFact}" x2="200" y2="${yFact}" stroke="#0284c7" stroke-width="2.5" />
+        <rect x="160" y="${yFact - 11}" width="68" height="16" rx="4" fill="#e0f2fe" stroke="#0284c7" />
+        <text x="194" y="${yFact}" text-anchor="middle" fill="#075985" font-size="9" font-weight="bold">Факт ${Math.round(hfact)}м</text>
+      `;
+    }
+
+    // ---------------------------------------------------------------------
+    // D. TKRS CHECKLIST
+    // ---------------------------------------------------------------------
+    const checklistData = [
+      { id: 1, stage: 'Приёмка из глушения', title: 'Выдержан технологический отстой не менее 2 часов после окончания глушения', desc: 'Разгерметизация устья до завершения отстоя запрещена.' },
+      { id: 2, stage: 'Приборный контроль', title: 'Проверены заводской номер и действующая поверка уровнемера (МИКОН)', desc: 'Запись о поверке внесена в вахтовый журнал и акт замера.' },
+      { id: 3, stage: 'Серия 4×15 мин (Этап 1)', title: 'Проведены 4 замера через каждые 15 минут перед срывом планшайбы', desc: 'Уровень зафиксирован на отметке не глубже расчётного БСУ.' },
+      { id: 4, stage: 'Сверка с телефонограммой', title: 'Срок действия расчётного БСУ от цеха добычи актуален (3 / 10 / 14 сут)', desc: 'Для I кат. — 3 сут, II кат. — 10 сут, III кат. — 14 сут.' },
+      { id: 5, stage: 'Контроль при СПО', title: 'Организован долив жидкости в объёме поднимаемого из скважины металла', desc: 'Учитывается объём НКТ, кабеля и погружного оборудования.' },
+      { id: 6, stage: 'Вахтовый контроль', title: 'Обеспечен замер статического уровня каждые 12 часов в течение смены', desc: 'Выполняется независимо от категории опасности скважины.' },
+      { id: 7, stage: 'Серия 4×15 мин (Этапы 2–4)', title: 'Выполнены замеры перед спуском УЭЦН, при перфорации и после освоения', desc: 'При поглощении выполнен долив до БСУ и повторный часовой цикл.' },
+      { id: 8, stage: 'Документация', title: 'Оформлен акт определения статического уровня и подписан ответственными', desc: 'Указаны плановый БСУ, фактические замеры и объём долива по таблице.' }
+    ];
+    let checkedItems = new Set([1, 2]);
+
+    function toggleChecklistItem(id) {
+      if (checkedItems.has(id)) checkedItems.delete(id);
+      else checkedItems.add(id);
+      renderTkrsChecklist();
+    }
+
+    function resetTkrsChecklist() {
+      checkedItems.clear();
+      renderTkrsChecklist();
+    }
+
+    function renderTkrsChecklist() {
+      const container = document.getElementById('checklist-items-container');
+      document.getElementById('checklist-progress-badge').textContent = `${checkedItems.size} / ${checklistData.length} выполнено`;
+
+      container.innerHTML = checklistData.map(item => {
+        const done = checkedItems.has(item.id);
+        return `
+          <div onclick="toggleChecklistItem(${item.id})"
+            class="surface-card p-4 cursor-pointer transition border-2 ${done ? 'border-emerald-500 bg-emerald-50/60' : 'border-slate-200 hover:border-[#112747]'}">
+            <div class="flex items-start gap-3">
+              <input type="checkbox" ${done ? 'checked' : ''} onclick="event.stopPropagation(); toggleChecklistItem(${item.id})"
+                class="mt-1 w-4 h-4 accent-emerald-600 shrink-0" />
+              <div class="space-y-1">
+                <span class="inline-block px-2 py-0.5 rounded bg-slate-200 text-slate-800 text-[11px] font-bold">
+                  ${item.stage}
+                </span>
+                <div class="text-sm font-extrabold ${done ? 'text-emerald-950' : 'text-[#091526]'}">${item.title}</div>
+                <p class="text-xs text-slate-600">${item.desc}</p>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ---------------------------------------------------------------------
+    // E. AUDIT INSPECTOR (LOGBOOK & ACT)
+    // ---------------------------------------------------------------------
+    let auditMode = 'bad';
+
+    function setAuditMode(mode) {
+      auditMode = mode;
+      document.getElementById('btn-audit-bad').className = mode === 'bad'
+        ? 'px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-rose-600 text-white shadow-sm'
+        : 'px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-slate-200 text-slate-900';
+      document.getElementById('btn-audit-good').className = mode === 'good'
+        ? 'px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-emerald-600 text-white shadow-sm'
+        : 'px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-slate-200 text-slate-900';
+      renderAuditInspector();
+    }
+
+    function renderAuditInspector() {
+      const area = document.getElementById('audit-content-area');
+      const isBad = auditMode === 'bad';
+
+      const rows = isBad
+        ? [
+            { field: 'Прибор и поверка', val: 'МИКОН-101, поверка не указана', ok: false, note: 'Нарушение: отсутствует заводской номер и дата поверки.' },
+            { field: 'Интервал серии замеров', val: '08:00, 08:20, 08:40, 09:00 (шаг 20 мин)', ok: false, note: 'Нарушение: серия должна выполняться строго каждые 15 минут (4 замера за 1 час).' },
+            { field: 'Расчётный БСУ / Факт', val: 'БСУ: 140 м | Факт: 168 м (работы начаты)', ok: false, note: 'Нарушение: факт глубже БСУ на 28 м, долив до БСУ не выполнен.' },
+            { field: 'Расчёт объёма долива', val: 'Долито «на глаз» 0.2 м³ без таблицы', ok: false, note: 'Нарушение: объём долива определяется строго по расчётной таблице ЭК/НКТ.' },
+            { field: 'Периодичность в вахту', val: '1 замер за 24 часа', ok: false, note: 'Нарушение: бригада ТКРС обязана замерять уровень каждые 12 часов.' }
+          ]
+        : [
+            { field: 'Прибор и поверка', val: 'МИКОН-101 № 4821, поверен до 18.11.2026', ok: true, note: 'Верно: тип, заводской номер и срок поверки внесены полностью.' },
+            { field: 'Интервал серии замеров', val: '08:00, 08:15, 08:30, 08:45 (шаг 15 мин)', ok: true, note: 'Верно: 4 последовательных замера за 1 час с интервалом 15 минут.' },
+            { field: 'Расчётный БСУ / Факт', val: 'БСУ: 140 м | Факт: 132 м (запас +8 м)', ok: true, note: 'Верно: фактический уровень выше отметки БСУ, противодавление обеспечено.' },
+            { field: 'Расчёт объёма долива', val: 'По таблице ЭК 146×8 (0.0133 м³/м)', ok: true, note: 'Верно: объём долива при СПО рассчитан по калибровочной таблице.' },
+            { field: 'Периодичность в вахту', val: 'Замеры в 08:00 и 20:00 (каждые 12 часов)', ok: true, note: 'Верно: соблюдён обязательный 12-часовой контроль в течение вахты.' }
+          ];
+
+      area.innerHTML = `
+        <div class="lg:col-span-7 surface-card p-5 space-y-3">
+          <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
+            <h3 class="text-base font-extrabold text-[#091526]">Выписка из акта определения статического уровня</h3>
+            <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold ${isBad ? 'bg-rose-100 text-rose-900' : 'bg-emerald-100 text-emerald-900'}">
+              ${isBad ? '5 критических замечаний' : 'Замечаний нет'}
+            </span>
+          </div>
+          <div class="space-y-2.5">
+            ${rows.map(r => `
+              <div class="p-3 rounded-xl border ${r.ok ? 'bg-emerald-50/70 border-emerald-300' : 'bg-rose-50/80 border-rose-300'}">
+                <div class="flex flex-wrap justify-between gap-2 text-xs sm:text-sm font-extrabold text-[#091526]">
+                  <span>${r.field}</span>
+                  <span class="font-mono ${r.ok ? 'text-emerald-800' : 'text-rose-800'}">${r.val}</span>
+                </div>
+                <div class="text-xs mt-1 ${r.ok ? 'text-emerald-900' : 'text-rose-900'}">${r.note}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 surface-card p-5 space-y-3">
+          <h3 class="text-base font-extrabold text-[#091526] border-b border-slate-200 pb-2.5">
+            Памятка при проверке документов на кусте
+          </h3>
+          <ul class="space-y-2 text-xs sm:text-sm text-slate-700">
+            <li class="surface-sub p-3"><strong>1. Поверка МИКОН:</strong> без номера прибора и даты действующей поверки замер признаётся недействительным.</li>
+            <li class="surface-sub p-3"><strong>2. Шаг 15 минут:</strong> любые отклонения интервала (20 или 30 мин вместо 15 мин) в контрольной серии недопустимы.</li>
+            <li class="surface-sub p-3"><strong>3. Сверка с БСУ:</strong> в журнале обязательно указываются оба значения — плановый БСУ из телефонограммы и фактический замер.</li>
+            <li class="surface-sub p-3"><strong>4. Подписи сторон:</strong> акт подписывается мастером бригады ТКРС и представителем заказчика (супервайзером).</li>
+          </ul>
+        </div>
+      `;
+    }
+
+    // ---------------------------------------------------------------------
+    // F. 15-MINUTE SCENARIOS
+    // ---------------------------------------------------------------------
+    const scenariosData = [
+      {
+        title: 'Сценарий 1: Стабильный статический уровень после 2-часового отстоя',
+        bsu: 150,
+        readings: [
+          { t: '08:00 (0 мин)', h: 138 },
+          { t: '08:15 (15 мин)', h: 138 },
+          { t: '08:30 (30 мин)', h: 138 },
+          { t: '08:45 (45 мин)', h: 138 }
+        ],
+        trend: 'Уровень неподвижен на глубине 138 м (выше БСУ 150 м на 12 м).',
+        action: 'Разрешён срыв планшайбы и начало СПО. При подъёме НКТ выполнять обязательный долив в объёме поднимаемого металла.',
+        tone: 'emerald'
+      },
+      {
+        title: 'Сценарий 2: Поглощение жидкости глушения (уровень падает)',
+        bsu: 150,
+        readings: [
+          { t: '10:00 (0 мин)', h: 142 },
+          { t: '10:15 (15 мин)', h: 149 },
+          { t: '10:30 (30 мин)', h: 156 },
+          { t: '10:45 (45 мин)', h: 163 }
+        ],
+        trend: 'Глубина уровня увеличилась на 21 м за 45 минут (темп поглощения ~28 м/ч) и пересекла отметку БСУ 150 м.',
+        action: 'Немедленно долить скважину до глубины выше БСУ (≤ 150 м) и провести повторную часовую серию 4×15 мин для определения графика периодического долива.',
+        tone: 'amber'
+      },
+      {
+        title: 'Сценарий 3: Приток пластового флюида (уровень поднимается вверх)',
+        bsu: 150,
+        readings: [
+          { t: '14:00 (0 мин)', h: 146 },
+          { t: '14:15 (15 мин)', h: 135 },
+          { t: '14:30 (30 мин)', h: 121 },
+          { t: '14:45 (45 мин)', h: 104 }
+        ],
+        trend: 'Уровень интенсивно поднимается к устью (с 146 м до 104 м за 45 мин) — признак поступления пластового флюида в ствол.',
+        action: 'СТОП РАБОТЫ! Загерметизировать устье (закрыть ПВО/задвижки), доложить руководству и провести повторное глушение с перерасчётом плотности по уточнённому пластовому давлению.',
+        tone: 'rose'
+      }
+    ];
+
+    function loadScenario(idx) {
+      [0, 1, 2].forEach(i => {
+        const b = document.getElementById(`scen-btn-${i}`);
+        b.className = i === idx
+          ? 'px-3.5 py-2 rounded-xl text-xs font-extrabold bg-[#112747] text-amber-300'
+          : 'px-3.5 py-2 rounded-xl text-xs font-extrabold bg-slate-200 text-slate-900';
+      });
+
+      const s = scenariosData[idx];
+      const badgeCls = s.tone === 'emerald'
+        ? 'bg-emerald-50 border-emerald-500 text-emerald-950'
+        : s.tone === 'amber'
+          ? 'bg-amber-50 border-amber-500 text-amber-950'
+          : 'bg-rose-50 border-rose-500 text-rose-950';
+
+      document.getElementById('scenario-board').innerHTML = `
+        <div class="lg:col-span-6 space-y-3">
+          <div class="text-base font-extrabold text-[#091526]">${s.title}</div>
+          <div class="text-xs font-bold text-slate-600">Расчётный безопасный уровень (БСУ): <span class="font-mono text-[#091526]">${s.bsu} м</span></div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            ${s.readings.map(r => `
+              <div class="surface-sub p-3 text-center">
+                <div class="text-[11px] font-bold text-slate-500">${r.t}</div>
+                <div class="text-lg font-mono font-extrabold mt-1 ${r.h > s.bsu ? 'text-rose-700' : 'text-[#091526]'}">${r.h} м</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+        <div class="lg:col-span-6 p-4 rounded-xl border-2 ${badgeCls} space-y-2 flex flex-col justify-center">
+          <div class="text-xs font-extrabold uppercase">Анализ динамики и решение мастера ТКРС</div>
+          <p class="text-xs sm:text-sm"><strong>Динамика:</strong> ${s.trend}</p>
+          <p class="text-xs sm:text-sm"><strong>Действия бригады:</strong> ${s.action}</p>
+        </div>
+      `;
+    }
+
+    // ---------------------------------------------------------------------
+    // G. RANDOMIZED 26-QUESTION CERTIFICATION (20 PER TICKET, ZERO REPEATS)
+    // ---------------------------------------------------------------------
+    const all26Questions = [
+      { id: 1, q: 'Что такое безопасный статический уровень (БСУ) жидкости в скважине?', opts: ['Максимально допустимая глубина от устья до зеркала жидкости, при которой столб создаёт необходимое противодавление на пласт', 'Минимальная глубина спуска насоса УЭЦН', 'Уровень жидкости в приёмных емкостях агрегата'], ans: 0 },
+      { id: 2, q: 'Какой коэффициент безопасности Kбез принимается при глубине скважины до 1200 м?', opts: ['1.10', '1.05', '1.25'], ans: 0 },
+      { id: 3, q: 'Какой коэффициент безопасности Kбез принимается при глубине скважины свыше 1200 м?', opts: ['1.05', '1.10', '1.00'], ans: 0 },
+      { id: 4, q: 'Сколько времени должен длиться технологический отстой после глушения перед срывом планшайбы?', opts: ['Не менее 2 часов', 'Не более 30 минут', '15 минут'], ans: 0 },
+      { id: 5, q: 'Сколько замеров и с каким интервалом выполняется в контрольной серии после глушения?', opts: ['4 замера за 1 час с интервалом 15 минут', '2 замера с интервалом 30 минут', '6 замеров с интервалом 10 минут'], ans: 0 },
+      { id: 6, q: 'Как часто бригада ТКРС контролирует статический уровень в обычной смене?', opts: ['Каждые 12 часов независимо от категории скважины', 'Один раз в трое суток', 'Только при сдаче скважины'], ans: 0 },
+      { id: 7, q: 'Как часто цех добычи обновляет расчёт БСУ телефонограммой для скважин I категории?', opts: ['Раз в 3 суток', 'Раз в 10 суток', 'Раз в 14 суток'], ans: 0 },
+      { id: 8, q: 'Как часто обновляется расчёт БСУ для скважин II категории?', opts: ['Раз в 10 суток', 'Раз в 3 суток', 'Раз в 30 суток'], ans: 0 },
+      { id: 9, q: 'Как часто обновляется расчёт БСУ для скважин III категории?', opts: ['Раз в 14 суток', 'Раз в 3 суток', 'Раз в 5 суток'], ans: 0 },
+      { id: 10, q: 'Что является первой линией защиты от ГНВП при ремонте скважин?', opts: ['Столб жидкости глушения расчётной плотности и высоты', 'Предикторный противовыбросовый превентор', 'Шаровой кран на рабочей трубе'], ans: 0 },
+      { id: 11, q: 'Что составляет вторую линию защиты от ГНВП?', opts: ['Совместная работа столба жидкости глушения и ПВО / запорной арматуры', 'Только обратный клапан в НКТ', 'Запас воды в автоцистерне'], ans: 0 },
+      { id: 12, q: 'Действия бригады ТКРС, если за час замеров уровень стабилен, а фактическая глубина меньше БСУ?', opts: ['Продолжать работы с обязательным доливом при СПО в объёме поднимаемого металла', 'Провести повторное глушение', 'Остановить ремонт на 24 часа'], ans: 0 },
+      { id: 13, q: 'Действия бригады ТКРС, если при контроле за 1 час статический уровень падает (глубина растёт)?', opts: ['Долить до отметки выше БСУ и провести повторную часовую серию 4×15 мин', 'Продолжить подъём труб без долива', 'Снизить плотность жидкости глушения'], ans: 0 },
+      { id: 14, q: 'Действия бригады ТКРС, если за час замеров уровень поднимается вверх к устью?', opts: ['Немедленно остановить работы, загерметизировать устье и провести повторное глушение', 'Откачать излишек жидкости в дренаж', 'Увеличить скорость подъёма НКТ'], ans: 0 },
+      { id: 15, q: 'В каком объёме выполняется долив скважины при подъёме колонны НКТ и кабеля при стабильном уровне?', opts: ['В объёме поднимаемого из скважины металла и кабеля', 'Фиксированно 0.5 м³ на каждые 10 свечей', 'Долив при подъёме не требуется'], ans: 0 },
+      { id: 16, q: 'Какие данные о приборе МИКОН обязательно вносятся в вахтовый журнал и акт?', opts: ['Тип прибора, заводской номер и дата поверки', 'Только фамилия оператора', 'Только температура воздуха'], ans: 0 },
+      { id: 17, q: 'Назовите все 4 обязательных этапа для проведения серии замеров 4×15 минут:', opts: ['После глушения, перед монтажом УЭЦН, при перфорации и после освоения', 'Только перед монтажом фонтанной арматуры', 'Только при закрытии наряда'], ans: 0 },
+      { id: 18, q: 'По какому документу определяется удельный объём долива на 1 метр обсадной колонны или НКТ?', opts: ['По расчётной таблице удельных объёмов', 'Визуально по мерному стеклу', 'По давлению на выкидной линии'], ans: 0 },
+      { id: 19, q: 'Что означает условие Hфакт ≤ Hбезоп?', opts: ['Фактический уровень находится выше критической отметки БСУ, давление столба обеспечено', 'Уровень упал ниже кровли пласта', 'Скважина полностью осушена'], ans: 0 },
+      { id: 20, q: 'К чему приводит снижение статического уровня ниже отметки БСУ?', opts: ['К падению гидростатического давления ниже требуемого и риску возникновения ГНВП', 'К увеличению коэффициента безопасности', 'К росту пластового давления'], ans: 0 },
+      { id: 21, q: 'Допускается ли срыв планшайбы до окончания 2-часового отстоя после глушения?', opts: ['Категорически запрещается', 'Допускается при отсутствии давления на буфере', 'Допускается по устному решению бурильщика'], ans: 0 },
+      { id: 22, q: 'В каких единицах измеряется глубина статического уровня Hст в актах и журнале?', opts: ['В метрах от устья скважины', 'В атмосферах', 'В кубических метрах'], ans: 0 },
+      { id: 23, q: 'Что необходимо сделать при повторном глушении из-за подъёма уровня (притока)?', opts: ['Пересчитать плотность жидкости глушения по уточнённому пластовому давлению', 'Использовать техническую воду меньшей плотности', 'Отключить уровнемер'], ans: 0 },
+      { id: 24, q: 'Кто подписывает акт определения статического уровня жидкости на скважине?', opts: ['Мастер бригады ТКРС и уполномоченный представитель заказчика', 'Только помощник бурильщика', 'Водитель цементировочного агрегата'], ans: 0 },
+      { id: 25, q: 'Какая величина используется в формуле гидростатического давления столба Pгидр = ρ × g × h?', opts: ['Высота столба жидкости от кровли пласта до зеркала уровня (Lкр − Hст)', 'Глубина от устья до зеркала уровня Hст', 'Длина хвостовика'], ans: 0 },
+      { id: 26, q: 'Что является третьей линией защиты от ГНВП?', opts: ['Ликвидация проявления стандартными методами с восстановлением первой линии защиты', 'Установка защитного ограждения куста', 'Замена манометра на устье'], ans: 0 }
+    ];
+
+    let activeTicketSize = 20;
+    let activeTicketList = [];
+    let activeTicketAnswers = {};
+    let ticketCounter = 0;
+    let seenPoolIds = new Set();
+
+    function shuffleList(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function launchRandomTicket(size) {
+      const targetSize = Math.min(all26Questions.length, Math.max(1, Number(size) || 20));
+      activeTicketSize = targetSize;
+      activeTicketAnswers = {};
+      ticketCounter += 1;
+
+      let unseen = shuffleList(all26Questions.filter(q => !seenPoolIds.has(q.id)));
+      let picked = [];
+
+      if (unseen.length >= targetSize) {
+        picked = unseen.slice(0, targetSize);
+        picked.forEach(q => seenPoolIds.add(q.id));
+      } else {
+        picked = [...unseen];
+        const usedSet = new Set(picked.map(q => q.id));
+        const freshPool = shuffleList(all26Questions.filter(q => !usedSet.has(q.id)));
+        const extra = freshPool.slice(0, targetSize - picked.length);
+        picked = picked.concat(extra);
+        seenPoolIds = new Set(extra.map(q => q.id));
+      }
+
+      activeTicketList = picked.map(q => {
+        const mappedOpts = q.opts.map((text, idx) => ({
+          text,
+          correct: idx === q.ans
+        }));
+        return {
+          id: q.id,
+          q: q.q,
+          opts: shuffleList(mappedOpts)
+        };
+      });
+
+      document.getElementById('quiz-ticket-num').textContent = ticketCounter;
+      document.getElementById('quiz-ticket-size').textContent = targetSize;
+      renderTicketQuestions();
+    }
+
+    function renderTicketQuestions() {
+      const container = document.getElementById('quiz-list-container');
+      container.innerHTML = activeTicketList.map((item, qIdx) => {
+        const chosen = activeTicketAnswers[qIdx];
+        const done = chosen !== undefined;
+
+        const optsHtml = item.opts.map((o, oIdx) => {
+          let cls = 'w-full text-left p-3.5 rounded-xl border-2 text-xs sm:text-sm transition ';
+          if (!done) {
+            cls += 'bg-slate-50 border-slate-200 text-slate-900 hover:bg-white hover:border-[#112747]';
+          } else if (o.correct) {
+            cls += 'bg-emerald-50 border-emerald-500 text-emerald-950 font-extrabold';
+          } else if (oIdx === chosen) {
+            cls += 'bg-rose-50 border-rose-500 text-rose-950 font-bold';
+          } else {
+            cls += 'bg-slate-50 border-slate-200 text-slate-400';
+          }
+          return `<button type="button" onclick="selectTicketAnswer(${qIdx}, ${oIdx})" class="${cls}">${o.text}</button>`;
+        }).join('');
+
+        return `
+          <div class="surface-card p-5 space-y-3">
+            <div class="flex items-start gap-2.5">
+              <span class="px-2.5 py-0.5 rounded-lg bg-[#112747] text-amber-300 font-mono text-xs font-extrabold shrink-0 mt-0.5">
+                ${qIdx + 1}
+              </span>
+              <div class="text-sm sm:text-base font-extrabold text-[#091526]">${item.q}</div>
+            </div>
+            <div class="space-y-2">${optsHtml}</div>
+          </div>
+        `;
+      }).join('');
+
+      refreshTicketSummary();
+    }
+
+    function selectTicketAnswer(qIdx, oIdx) {
+      if (activeTicketAnswers[qIdx] !== undefined) return;
+      activeTicketAnswers[qIdx] = oIdx;
+      renderTicketQuestions();
+    }
+
+    function refreshTicketSummary() {
+      const total = activeTicketList.length;
+      const answered = Object.keys(activeTicketAnswers).length;
+      let correctCount = 0;
+
+      const fioVal = (document.getElementById('exam-fio')?.value || '').trim() || 'Не указан';
+      const roleVal = (document.getElementById('exam-role')?.value || '').trim() || 'Не указана';
+      const crewVal = (document.getElementById('exam-crew')?.value || '').trim() || 'Не указана';
+      const todayStr = new Date().toLocaleDateString('ru-RU');
+
+      const protoFio = document.getElementById('proto-fio');
+      const protoRole = document.getElementById('proto-role');
+      const protoCrew = document.getElementById('proto-crew');
+      const protoDate = document.getElementById('proto-date');
+      if (protoFio) protoFio.textContent = fioVal;
+      if (protoRole) protoRole.textContent = roleVal;
+      if (protoCrew) protoCrew.textContent = crewVal;
+      if (protoDate) protoDate.textContent = todayStr;
+
+      Object.entries(activeTicketAnswers).forEach(([qIdx, oIdx]) => {
+        if (activeTicketList[qIdx]?.opts[oIdx]?.correct) correctCount += 1;
+      });
+
+      const unseenLeft = Math.max(0, all26Questions.length - seenPoolIds.size);
+      const pct = total > 0 ? Math.round((correctCount / total) * 100) : 0;
+
+      document.getElementById('quiz-score-pill').textContent = `${correctCount}/${total}`;
+      document.getElementById('quiz-answered-stat').textContent = `${answered} / ${total}`;
+      document.getElementById('quiz-unseen-stat').textContent = `${unseenLeft} / ${all26Questions.length}`;
+      document.getElementById('quiz-bar-fill').style.width = `${total > 0 ? Math.round((answered / total) * 100) : 0}%`;
+
+      const statusEl = document.getElementById('quiz-status-text');
+      const boxEl = document.getElementById('quiz-summary-box');
+
+      if (answered < total) {
+        statusEl.textContent = 'В процессе';
+        statusEl.className = 'font-extrabold text-amber-800';
+        boxEl.textContent = 'Ответьте на все 20 вопросов текущего билета. Нажмите «Новый билет (20 вопросов)» для нового случайного набора.';
+      } else if (pct >= 80) {
+        statusEl.textContent = `СДАНО (${pct}%)`;
+        statusEl.className = 'font-extrabold text-emerald-700';
+        boxEl.innerHTML = `<strong>Результат: ${correctCount} из ${total} (${pct}%).</strong> Аттестация пройдена. Для нового случайного билета нажмите «Новый билет (20 вопросов)».`;
+      } else {
+        statusEl.textContent = `НЕ СДАНО (${pct}%)`;
+        statusEl.className = 'font-extrabold text-rose-700';
+        boxEl.innerHTML = `<strong>Результат: ${correctCount} из ${total} (${pct}%).</strong> Требуется не менее 80% (16 из 20). Нажмите «Новый билет (20 вопросов)», чтобы запустить новый случайный билет.`;
+      }
+    }
+
+    // ---------------------------------------------------------------------
+    // H. INITIALIZATION
+    // ---------------------------------------------------------------------
+    window.addEventListener('DOMContentLoaded', () => {
+      renderMiniCalc();
+      recalculateAll();
+      renderTkrsChecklist();
+      renderAuditInspector();
+      loadScenario(0);
+      launchRandomTicket(20);
+      switchTab('learning');
+    });
+  </script>
+</body>
+</html>
