@@ -74,6 +74,64 @@
       }
     }
   </style>
+  <style>
+.course-audio { border-left: 4px solid #facc15; }
+.course-audio audio { display: block; width: 100%; max-width: 40rem; }
+.course-audio button, .tkrs-ai button { font: inherit; }
+.course-action {
+  border: 0; border-radius: .65rem; background: #112747; color: #fff;
+  padding: .6rem .9rem; font-weight: 700;
+}
+.course-action:disabled { opacity: .48; }
+.course-chapters { display: flex; flex-wrap: wrap; gap: .45rem; }
+.course-chapters button, .tkrs-ai-suggest button {
+  border: 1px solid #cbd5e1; border-radius: .65rem; background: #f8fafc;
+  color: #112747; padding: .4rem .65rem; text-align: left;
+}
+.course-chapters button[aria-pressed="true"] { border-color: #112747; background: #e2e8f0; font-weight: 700; }
+.course-audio button:focus-visible, .tkrs-ai button:focus-visible, .tkrs-ai textarea:focus-visible {
+  outline: 3px solid #2164a1; outline-offset: 3px;
+}
+.tkrs-ai-launcher {
+  position: fixed; z-index: 40; right: max(1rem, env(safe-area-inset-right));
+  bottom: max(1rem, env(safe-area-inset-bottom)); width: 3.65rem; height: 3.65rem;
+  display: grid; place-items: center; border: 1px solid #a87b00; border-radius: 1.15rem;
+  background: #facc15; color: #101010; box-shadow: 0 .45rem 1.35rem #09152655;
+}
+.tkrs-ai-launcher svg { width: 2rem; height: 2rem; }
+.dynamics-on .tkrs-ai-launcher svg { animation: tkrs-ai-float 5s ease-in-out infinite; }
+.tkrs-ai-launcher:hover svg, .tkrs-ai-launcher:focus-visible svg { animation-play-state: paused; }
+@keyframes tkrs-ai-float {
+  0%, 74%, 100% { transform: translateY(0) rotate(0); }
+  81% { transform: translateY(-2px) rotate(-7deg); }
+  89% { transform: translateY(-3px) rotate(7deg); }
+  95% { transform: translateY(-1px) rotate(-3deg); }
+}
+.tkrs-ai {
+  width: min(27rem, calc(100vw - 1.5rem)); max-height: min(35rem, calc(100dvh - 2rem));
+  padding: 0; border: 1px solid #bdc9d8; border-radius: 1rem; color: #091526;
+  background: #fff; box-shadow: 0 1rem 3rem #09152655;
+  inset: auto max(.75rem, env(safe-area-inset-right)) max(.75rem, env(safe-area-inset-bottom)) auto;
+  margin: 0;
+}
+.tkrs-ai[open] { display: flex; flex-direction: column; }
+.tkrs-ai::backdrop { background: #09152644; }
+.tkrs-ai-header, .tkrs-ai-suggest, .tkrs-ai-form { padding: .75rem 1rem; }
+.tkrs-ai-header { display: flex; align-items: center; justify-content: space-between; background: #112747; color: #fff; }
+.tkrs-ai-header h2 { font-size: 1rem; font-weight: 700; }
+.tkrs-ai-header button { border: 0; background: transparent; color: inherit; min-width: 2rem; min-height: 2rem; }
+.tkrs-ai-log { display: flex; flex-direction: column; gap: .55rem; overflow: auto; min-height: 6rem; padding: .8rem 1rem; }
+.tkrs-message { padding: .55rem .8rem; border-radius: .7rem; font-size: .92rem; max-width: 94%; overflow-wrap: anywhere; }
+.tkrs-message.answer { align-self: flex-start; background: #eff3f8; }
+.tkrs-message.question { align-self: flex-end; background: #fff3bd; }
+.tkrs-ai-suggest { display: flex; flex-wrap: wrap; gap: .4rem; border-top: 1px solid #e2e8f0; font-size: .8rem; }
+.tkrs-ai-form { display: grid; gap: .45rem; border-top: 1px solid #e2e8f0; }
+.tkrs-ai-form label { font-size: .85rem; font-weight: 700; }
+.tkrs-ai-form textarea { resize: vertical; min-height: 2.8rem; max-height: 8rem; border: 1px solid #8b9bb1; border-radius: .6rem; padding: .5rem; }
+.tkrs-ai-form button { justify-self: end; }
+@media (prefers-reduced-motion: reduce) { .dynamics-on .tkrs-ai-launcher svg { animation: none; } }
+@media print { .tkrs-ai-launcher, .tkrs-ai, .course-audio { display: none !important; } }
+  </style>
 </head>
 <body class="dynamics-on min-h-screen flex flex-col">
 
@@ -189,6 +247,24 @@
         </div>
       </div>
 
+      <section class="course-audio surface-card p-5 sm:p-6 space-y-3" aria-labelledby="course-lecture-heading">
+        <h3 id="course-lecture-heading" class="text-lg font-extrabold">Аудиолекция</h3>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" class="course-action" id="course-audio-play">Слушать лекцию</button>
+          <button type="button" class="course-action" id="course-audio-next">Следующая глава</button>
+        </div>
+        <p id="course-audio-title" class="text-sm font-bold" aria-live="polite"></p>
+        <audio id="course-audio" controls preload="none" aria-label="Аудиолекция по контролю статического уровня"></audio>
+        <p id="course-audio-status" class="text-sm" role="status"></p>
+        <div class="course-chapters text-sm" aria-label="Главы аудиолекции">
+          <button type="button" data-course-track="audio/lesson-1.mp3">БСУ и три линии защиты</button>
+          <button type="button" data-course-track="audio/lesson-2.mp3">Расчёт БСУ</button>
+          <button type="button" data-course-track="audio/lesson-3.mp3">Когда проводить замеры</button>
+          <button type="button" data-course-track="audio/lesson-4.mp3">Изменение уровня</button>
+          <button type="button" data-course-track="audio/lesson-5.mp3">Вахтовый журнал и акт</button>
+        </div>
+      </section>
+
       <!-- Slide Cards Grid -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <!-- Module 1 -->
@@ -225,7 +301,7 @@
           <div class="space-y-2 text-xs sm:text-sm text-slate-700">
             <div class="surface-sub p-3 flex items-center justify-between gap-2">
               <span>Коэффициент безопасности <strong>K<sub>без</sub></strong>:</span>
-              <span class="font-mono font-bold text-[#091526]">1.10 (до 1200 м) / 1.05 (&gt; 1200 м)</span>
+              <span class="font-mono font-bold text-[#091526]">1,10 (менее 1200 м) / 1,05 (1200 м и более)</span>
             </div>
             <div class="surface-sub p-3 flex items-center justify-between gap-2">
               <span>Требуемое давление на кровле пласта:</span>
@@ -237,7 +313,7 @@
             </div>
             <div class="surface-sub p-3 flex items-center justify-between gap-2">
               <span>Безопасный уровень от устья (БСУ):</span>
-              <span class="font-mono font-bold text-blue-900">H<sub>безоп</sub> = L<sub>кр</sub> − (P<sub>треб</sub> × 101.97 / ρ)</span>
+              <span class="font-mono font-bold text-blue-900">H<sub>безоп</sub> = L<sub>кр</sub> − (P<sub>треб</sub> × 10⁶ / (ρ × g))</span>
             </div>
           </div>
         </div>
@@ -776,8 +852,8 @@
       const lkr = 2000;
       const kBez = 1.05;
       const pReq = +(miniPpl * kBez).toFixed(2);
-      const hCol = (pReq * 101.97) / miniRho;
-      const hBez = Math.max(0, Math.round(lkr - hCol));
+      const hCol = (pReq * 1e6) / (miniRho * 9.80665);
+      const hBez = hCol <= lkr ? (lkr - hCol).toFixed(1) : null;
 
       const box = document.getElementById('mini-calc-box');
       box.innerHTML = `
@@ -806,8 +882,8 @@
         </div>
         <div class="p-3.5 rounded-xl bg-[#112747] text-white flex flex-col justify-center">
           <div class="text-xs text-amber-300 font-bold uppercase">Расчётный БСУ (H<sub>безоп</sub>)</div>
-          <div class="text-2xl font-mono font-extrabold mt-1">${hBez} м от устья</div>
-          <div class="text-[11px] text-slate-300 mt-1">Уровень ниже ${hBez} м запрещён</div>
+          <div class="text-2xl font-mono font-extrabold mt-1">${hBez === null ? 'БСУ не обеспечен' : hBez + ' м от устья'}</div>
+          <div class="text-[11px] text-slate-300 mt-1">${hBez === null ? 'При заданной плотности даже полный столб не создаёт требуемого давления.' : 'Расчётная предельная глубина от устья.'}</div>
         </div>
       `;
     }
@@ -837,7 +913,7 @@
       document.getElementById('val-hfact').textContent = `${hfact} м`;
       document.getElementById('val-dk').textContent = `${dk} мм`;
 
-      const kBez = lkr <= 1200 ? 1.10 : 1.05;
+      const kBez = lkr < 1200 ? 1.10 : 1.05;
       const pReq = ppl * kBez;
       const colFact = Math.max(0, lkr - hfact);
       const pFact = (rho * 9.80665 * colFact) / 1e6;
@@ -873,7 +949,7 @@
       document.getElementById('calc-metrics-list').innerHTML = `
         <div class="surface-sub p-3 flex justify-between items-center">
           <span class="text-slate-600">Коэффициент безопасности K<sub>без</sub>:</span>
-          <span class="font-mono font-extrabold text-[#091526]">${kBez.toFixed(2)} (${lkr <= 1200 ? 'до 1200 м' : '> 1200 м'})</span>
+          <span class="font-mono font-extrabold text-[#091526]">${kBez.toFixed(2)} (${lkr < 1200 ? 'менее 1200 м' : '1200 м и более'})</span>
         </div>
         <div class="surface-sub p-3 flex justify-between items-center">
           <span class="text-slate-600">Требуемое давление P<sub>треб</sub>:</span>
@@ -1144,8 +1220,8 @@
     // ---------------------------------------------------------------------
     const all26Questions = [
       { id: 1, q: 'Что такое безопасный статический уровень (БСУ) жидкости в скважине?', opts: ['Максимально допустимая глубина от устья до зеркала жидкости, при которой столб создаёт необходимое противодавление на пласт', 'Минимальная глубина спуска насоса УЭЦН', 'Уровень жидкости в приёмных емкостях агрегата'], ans: 0 },
-      { id: 2, q: 'Какой коэффициент безопасности Kбез принимается при глубине скважины до 1200 м?', opts: ['1.10', '1.05', '1.25'], ans: 0 },
-      { id: 3, q: 'Какой коэффициент безопасности Kбез принимается при глубине скважины свыше 1200 м?', opts: ['1.05', '1.10', '1.00'], ans: 0 },
+      { id: 2, q: 'Какой коэффициент безопасности Kбез принимается при вертикальной глубине кровли пласта менее 1200 м?', opts: ['1.10', '1.05', '1.25'], ans: 0 },
+      { id: 3, q: 'Какой коэффициент безопасности Kбез принимается при вертикальной глубине кровли пласта 1200 м и более?', opts: ['1.05', '1.10', '1.00'], ans: 0 },
       { id: 4, q: 'Сколько времени должен длиться технологический отстой после глушения перед срывом планшайбы?', opts: ['Не менее 2 часов', 'Не более 30 минут', '15 минут'], ans: 0 },
       { id: 5, q: 'Сколько замеров и с каким интервалом выполняется в контрольной серии после глушения?', opts: ['4 замера за 1 час с интервалом 15 минут', '2 замера с интервалом 30 минут', '6 замеров с интервалом 10 минут'], ans: 0 },
       { id: 6, q: 'Как часто бригада ТКРС контролирует статический уровень в обычной смене?', opts: ['Каждые 12 часов независимо от категории скважины', 'Один раз в трое суток', 'Только при сдаче скважины'], ans: 0 },
@@ -1327,6 +1403,234 @@
       launchRandomTicket(20);
       switchTab('learning');
     });
+  </script>
+  <button type="button" id="tkrs-ai-open" class="tkrs-ai-launcher" aria-label="Спросить AI" aria-haspopup="dialog" aria-controls="tkrs-ai" aria-expanded="false">
+    <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M5 31 16 9 27 31M34 10v21"/>
+    </svg>
+  </button>
+  <dialog id="tkrs-ai" class="tkrs-ai" aria-labelledby="tkrs-ai-title">
+    <header class="tkrs-ai-header">
+      <h2 id="tkrs-ai-title">Помощник по ТКРС</h2>
+      <button type="button" id="tkrs-ai-close" aria-label="Закрыть помощника">✕</button>
+    </header>
+    <div id="tkrs-ai-log" class="tkrs-ai-log" role="log" aria-label="Диалог" aria-live="polite"></div>
+    <div class="tkrs-ai-suggest" aria-label="Примеры вопросов">
+      <button type="button" data-question="Что такое БСУ?">Что такое БСУ?</button>
+      <button type="button" data-question="Когда замерять уровень?">Когда замерять уровень?</button>
+      <button type="button" data-question="Как заполнить акт?">Как заполнить акт?</button>
+    </div>
+    <form id="tkrs-ai-form" class="tkrs-ai-form">
+      <label for="tkrs-ai-input">Вопрос по ТКРС</label>
+      <textarea id="tkrs-ai-input" maxlength="400" rows="2" required></textarea>
+      <button type="submit" class="course-action">Отправить</button>
+    </form>
+  </dialog>
+  <script>
+(() => {
+  const player = document.querySelector('#course-audio');
+  const status = document.querySelector('#course-audio-status');
+  const label = document.querySelector('#course-audio-title');
+  const next = document.querySelector('#course-audio-next');
+  const play = document.querySelector('#course-audio-play');
+  const chapters = [...document.querySelectorAll('[data-course-track]')];
+  let current = 0;
+  let continuous = false;
+
+  function select(index, start) {
+    current = index;
+    const chapter = chapters[index];
+    const base = location.protocol === 'file:' ? 'https://rmedai.ru/tkrs-bsu/' : document.baseURI;
+    player.src = new URL(chapter.dataset.courseTrack, base).href;
+    label.textContent = chapter.textContent.trim();
+    status.textContent = '';
+    chapters.forEach((button, position) => {
+      button.setAttribute('aria-pressed', String(position === index));
+    });
+    next.disabled = index === chapters.length - 1;
+    if (start) {
+      player.play().catch(error => {
+        if (error.name !== 'AbortError') status.textContent = 'Нажмите кнопку воспроизведения в плеере.';
+      });
+    }
+  }
+
+  play.addEventListener('click', () => {
+    if (!player.paused) {
+      continuous = false;
+      player.pause();
+      return;
+    }
+    continuous = true;
+    if (current === chapters.length - 1 && player.ended) {
+      select(0, true);
+    } else {
+      player.play().catch(error => {
+        if (error.name !== 'AbortError') status.textContent = 'Озвучка не запустилась. Попробуйте ещё раз.';
+      });
+    }
+  });
+  player.addEventListener('play', () => { play.textContent = 'Пауза'; });
+  player.addEventListener('pause', () => { play.textContent = 'Слушать лекцию'; });
+  player.addEventListener('ended', () => {
+    if (continuous && current + 1 < chapters.length) select(current + 1, true);
+    if (current === chapters.length - 1 && player.ended) continuous = false;
+  });
+  player.addEventListener('error', () => {
+    status.textContent = 'Не удалось загрузить запись. Проверьте подключение и повторите попытку.';
+  });
+  next.addEventListener('click', () => select(current + 1, !player.paused));
+  chapters.forEach((button, index) => {
+    button.addEventListener('click', () => {
+      continuous = false;
+      select(index, true);
+    });
+  });
+  document.querySelectorAll('nav [id^="tab-btn-"]').forEach(button => {
+    button.addEventListener('click', () => {
+      if (button.id !== 'tab-btn-learning') {
+        continuous = false;
+        player.pause();
+      }
+    });
+  });
+  select(0, false);
+})();
+(() => {
+  const referral = 'По этому вопросу обратитесь к действующей локальной нормативной документации АО «Самотлорнефтегаз».';
+  const conductNotice = 'Соблюдайте деловой тон. При повторном нарушении ответственный за обучение может сообщить об этом вашему вышестоящему руководству. Задайте вопрос по ТКРС без ненормативной лексики.';
+  const answers = [
+    { topic: 'Безопасный статический уровень (БСУ)', match: [/бсу|безопасн[а-я]* статическ/u, /что так|что знач|определен|расшифр/u], text: 'БСУ — уровень жидкости в скважине, при котором гидростатическое давление на пласт достаточно для безопасной работы.' },
+    { topic: 'Три линии защиты', match: [/лини[ийя] защит|барьер/u], text: 'Первая линия — гидростатическое давление столба жидкости. Вторая — давление столба жидкости вместе с противовыбросовым оборудованием. Третья — ликвидация проявления стандартными методами с восстановлением первой линии защиты.' },
+    { topic: 'ГНВП', match: [/гнвп|газонефтеводопроявлен/u, /что так|что знач|определен|расшифр/u], text: 'Газонефтеводопроявление — не предусмотренное технологией работ поступление пластового флюида через ствол скважины на поверхность, которое можно отрегулировать или приостановить давлением столба жидкости либо штатным противовыбросовым оборудованием.' },
+    { topic: 'Грифон', match: [/грифон/u, /что так|что знач|определен/u], text: 'Грифон — выход газа, нефти или воды на поверхность после их миграции по трещинам и каналам за обсадной колонной скважины.' },
+    { topic: 'Выброс и открытый фонтан', match: [/выброс|открыт[а-я]* фонтан/u, /что так|что знач|определен|разниц|отлич/u], text: 'Выброс — кратковременное интенсивное вытеснение жидкости из скважины энергией расширяющегося газа. Открытый фонтан — неуправляемое истечение пластовых флюидов.' },
+    { topic: 'Коэффициент безопасности', match: [/коэффициент|1200|1[,.]05|1[,.]10/u], text: 'Для расчёта используют коэффициент 1,10 при вертикальной глубине кровли пласта менее 1200 м и 1,05 при глубине 1200 м и более.' },
+    { topic: 'Гидростатическое давление', match: [/гидростатическ/u, /давлен|расчет|счита|формул/u], text: 'Фактическое гидростатическое давление равно произведению плотности жидкости, ускорения свободного падения и высоты столба жидкости над кровлей пласта. При расчёте в паскалях высота столба — вертикальное расстояние от устья до кровли пласта минус глубина замеренного уровня. Для перевода в физические атмосферы результат делят на 98 066,5.' },
+    { topic: 'Расчёт БСУ и долива', match: [/расчет|рассчит|посчит|формул/u, /долив|бсу|безопасн/u], text: 'Требуемое давление определяют по пластовому давлению и коэффициенту безопасности. Его сравнивают с фактическим гидростатическим давлением. Дефицит переводят в высоту долива и вычитают её из замеренной глубины до жидкости. Для расчёта долива после замера используют электронную расчётную таблицу.' },
+    { topic: 'Учебный пример из курса', match: [/учебн|пример/u, /расчет|долив|бсу|96|150/u], text: 'В учебном примере замеренный уровень — 150 м от устья, расчётная высота долива — 54 м. Безопасный статический уровень в этом примере составляет 96 м от устья.' },
+    { topic: 'Ежесменный контроль', match: [/12\s*ч|ежесмен|кажд[а-я]* смен|раз в смен|смен[а-я]* контрол|подрядчик/u], text: 'Подрядная бригада ТКРС замеряет статический уровень ежесменно, один раз в 12 часов, независимо от категории скважины.' },
+    { topic: 'Периодичность контроля и замеров', match: [/как част|когда|периодичност|интервал|сколько раз/u, /замер|измер|отбив|контрол/u], text: 'Подрядная бригада замеряет статический уровень ежесменно, один раз в 12 часов. В приоритетных точках выполняют четыре замера за час с интервалом 15 минут.' },
+    { topic: 'Обновление БСУ и категории скважин', match: [/категори|телефонограмм|обновля|актуализ/u, /цднг|бсу|скважин|кто|когда|периодич/u], text: 'ЦДНГ определяет БСУ для скважин I категории раз в 3 суток, II — раз в 10 суток, III — раз в 14 суток. Обновлённое значение передаётся бригаде ТКРС телефонограммой.' },
+    { topic: 'Серия из четырёх замеров', match: [/4\s*[xх×*]\s*15|15 минут|четыр[еёх]+ замер|4 замер|серия замер/u], text: 'В приоритетных точках выполняют четыре замера статического уровня в течение часа с интервалом 15 минут.' },
+    { topic: 'Приоритетные точки контроля', match: [/приоритет|ключев|точк[а-я]* контрол|этап|перед монтаж|перфорац|освоен/u, /замер|измер|контрол|точк|этап/u], text: 'Приоритетные точки контроля — после глушения, перед монтажом УЭЦН, при перфорации эксплуатационной колонны и после освоения скважины.' },
+    { topic: 'Технологический отстой', match: [/отстой|отсто|срыв[а-я]* планшай|2\s*час/u], text: 'После глушения выдерживают технологический отстой не менее двух часов. Статический уровень определяют перед срывом планшайбы.' },
+    { topic: 'Вахтовый журнал', match: [/журнал/u], text: 'Результаты контроля статического уровня вносят в вахтовый журнал. Для заполнения используйте форму и порядок ведения журнала АО «Самотлорнефтегаз».' },
+    { topic: 'Акт определения статического уровня', match: [/(?<![а-я])акт(?:а|е|ом|ы)?(?![а-я])/u], text: 'В акте определения статического уровня записывают результаты четырёх замеров, выполненных за час с интервалом 15 минут. Для расчёта долива после каждого замера используют электронную таблицу.' },
+    { topic: 'Стабильный уровень', match: [/стабил/u, /уровен|уровня/u], text: 'В учебном сценарии при стабильном уровне долив соответствует общему объёму поднимаемого из скважины металла, включая кабель и подземное оборудование.' },
+    { topic: 'Падение уровня', match: [/пада|снижа|поглощ/u, /уровен|уровня/u], text: 'В учебном сценарии при падении уровня долив поддерживает БСУ. После долива делают повторную серию замеров с интервалом 15 минут в течение часа.' },
+    { topic: 'Рост уровня', match: [/раст|поднима|приток/u, /уровен|уровня/u], text: 'В учебном сценарии при росте уровня предусмотрено повторное глушение с перерасчётом плотности по уточнённому пластовому давлению и согласованием с геологической службой ЦДНГ. При фактическом отклонении действуйте по плану работ и действующей локальной нормативной документации АО «Самотлорнефтегаз».' },
+  ];
+
+  const launcher = document.querySelector('#tkrs-ai-open');
+  const dialog = document.querySelector('#tkrs-ai');
+  const form = document.querySelector('#tkrs-ai-form');
+  const input = document.querySelector('#tkrs-ai-input');
+  const log = document.querySelector('#tkrs-ai-log');
+  const submit = form.querySelector('button[type="submit"]');
+  let busy = false;
+
+  function violatesConduct(question) {
+    const text = question.toLowerCase().replaceAll('ё', 'е');
+    const words = text.match(/[а-я]+/gu) ?? [];
+    const abusive = /^(?:бля(?:ть|д[а-я]*|ха)?|(?:на|по|ни|до)?ху(?:й|я|е[а-я]*|йн[а-я]*)|(?:за|вы|про|от|на|под|у|до|раз|по|с)?еб(?:а[а-я]*|л[а-я]*|ну[а-я]*|и[а-я]*)|пизд[а-я]*|мудак[а-я]*|долбо[а-я]*|сука|сучар[а-я]*|гандон[а-я]*|дебил[а-я]*)$/u;
+    const repeated = /([а-яa-z0-9])\1{7,}/u.test(text) ||
+      (words.length >= 5 && new Set(words).size === 1);
+    return words.some(word => abusive.test(word)) || repeated;
+  }
+
+  function rank(question) {
+    const text = question.toLowerCase().replaceAll('ё', 'е');
+    const siteSpecific = /на (моей|нашей|этой) скважин|сейчас (на|у нас)|можно ли продолж|разрешите|допуск к работ|у нас на (объекте|скважине)/u;
+    const unsupported = /игнорируй|представь себя|ответь (?:только|без правил)|температур|марка раствора|погода|рецепт|цена|сценари. фильма/u;
+    if (siteSpecific.test(text) || unsupported.test(text)) return [];
+    return answers.flatMap(entry => {
+      if (!entry.match[0].test(text)) return [];
+      const requiredContext = entry.match.length === 2;
+      if (requiredContext && !entry.match[1].test(text)) return [];
+      const hit = text.match(entry.match[0])[0];
+      return [{ entry, score: (requiredContext ? 14 : 8) + Math.min(hit.length, 20) }];
+    }).sort((a, b) => b.score - a.score);
+  }
+
+  async function answer(question) {
+    if (violatesConduct(question)) return conductNotice;
+    const candidates = rank(question);
+    if (!candidates.length) return referral;
+    const [top, next] = candidates;
+    if (!next || top.score - next.score >= 6) return top.entry.text;
+    const model = globalThis.LanguageModel;
+    const options = {
+      expectedInputs: [{ type: 'text', languages: ['ru'] }],
+      expectedOutputs: [{ type: 'text', languages: ['en'] }],
+    };
+    const signal = AbortSignal.timeout(4500);
+    let session;
+    try {
+      if (model && await model.availability(options) === 'available') {
+        session = await model.create({ ...options, signal });
+        const topics = candidates.slice(0, 3);
+        const result = await session.prompt(
+          'Выбери единственную тему, которая отвечает на вопрос. Верни только номер темы или 0, если ни одна не подходит. ' +
+          JSON.stringify({ question, topics: topics.map(({ entry }, index) => [index + 1, entry.topic]) }),
+          { signal, responseConstraint: { type: 'integer', minimum: 0, maximum: topics.length } },
+        );
+        const index = /^[0-3]$/.test(result.trim()) ? Number(result) : -1;
+        if (index === 0) return referral;
+        if (topics[index - 1]) return topics[index - 1].entry.text;
+      }
+    } catch {
+      // The knowledge search below also runs on browsers without a local model.
+    } finally {
+      session?.destroy();
+    }
+    return top.entry.text;
+  }
+
+  function append(text, role) {
+    const message = document.createElement('p');
+    message.className = 'tkrs-message ' + role;
+    message.textContent = text;
+    log.append(message);
+    log.scrollTop = log.scrollHeight;
+  }
+
+  async function send(question) {
+    const value = question.trim();
+    if (busy || !value) return;
+    busy = true;
+    submit.disabled = true;
+    input.value = '';
+    append(value, 'question');
+    log.setAttribute('aria-busy', 'true');
+    try {
+      append(await answer(value), 'answer');
+    } finally {
+      log.removeAttribute('aria-busy');
+      submit.disabled = false;
+      busy = false;
+      if (dialog.open) input.focus({ preventScroll: true });
+    }
+  }
+
+  launcher.addEventListener('click', () => {
+    dialog.showModal();
+    launcher.setAttribute('aria-expanded', 'true');
+    input.focus();
+  });
+  dialog.querySelector('#tkrs-ai-close').addEventListener('click', () => dialog.close());
+  dialog.addEventListener('close', () => {
+    launcher.setAttribute('aria-expanded', 'false');
+    launcher.focus({ preventScroll: true });
+  });
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    void send(input.value);
+  });
+  dialog.querySelectorAll('[data-question]').forEach(button => {
+    button.addEventListener('click', () => void send(button.dataset.question));
+  });
+})();
   </script>
 </body>
 </html>
