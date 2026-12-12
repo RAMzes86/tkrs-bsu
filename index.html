@@ -918,22 +918,31 @@
       const colFact = Math.max(0, lkr - hfact);
       const pFact = (rho * 9.80665 * colFact) / 1e6;
       const reqCol = (pReq * 1e6) / (rho * 9.80665);
-      const hBez = Math.max(0, lkr - reqCol);
+      const hBez = reqCol <= lkr ? lkr - reqCol : null;
 
-      const deltaH = hfact - hBez; // > 0 means deficit (level is deeper than safe)
+      const deltaH = hBez === null ? null : hfact - hBez; // Positive when the level is deeper than safe.
       const areaM2 = Math.PI * Math.pow(dk / 2000, 2);
-      const volTopUp = deltaH > 0 ? deltaH * areaM2 : 0;
+      const volTopUp = deltaH === null ? null : Math.max(0, deltaH) * areaM2;
+      const topUpLabel = volTopUp === null ? 'Неприменимо' : volTopUp > 0 && volTopUp.toFixed(2) === '0.00' ? '< 0.01 м³' : `${volTopUp.toFixed(2)} м³`;
       const safetyRatio = ppl > 0 ? pFact / ppl : 0;
 
-      const isSafe = hfact <= hBez && pFact >= pReq;
+      const isSafe = hBez !== null && hfact <= hBez && pFact >= pReq;
 
       const verdictBox = document.getElementById('calc-verdict-box');
-      if (isSafe) {
+      if (hBez === null) {
+        verdictBox.className = 'p-4 rounded-xl border-2 bg-rose-50 border-rose-500 text-rose-950 space-y-1';
+        verdictBox.innerHTML = `
+          <div class="font-extrabold text-sm">БСУ не обеспечивается при заданных исходных данных</div>
+          <p class="text-xs leading-relaxed">
+            При заданной плотности даже полный столб жидкости не создаёт требуемого давления. Достичь БСУ доливом жидкости этой плотности невозможно.
+          </p>
+        `;
+      } else if (isSafe) {
         verdictBox.className = 'p-4 rounded-xl border-2 bg-emerald-50 border-emerald-500 text-emerald-950 space-y-1';
         verdictBox.innerHTML = `
           <div class="font-extrabold text-sm">СОСТОЯНИЕ БЕЗОПАСНОЕ (БСУ ОБЕСПЕЧЕН)</div>
           <p class="text-xs leading-relaxed">
-            Фактический уровень <strong>${hfact} м</strong> выше критической отметки <strong>${hBez.toFixed(1)} м</strong> (запас по высоте столба <strong>${Math.abs(deltaH).toFixed(1)} м</strong>). Долив для выравнивания БСУ не требуется.
+            Фактический уровень <strong>${hfact} м</strong> не глубже критической отметки <strong>${hBez.toFixed(1)} м</strong> (запас по высоте столба <strong>${Math.abs(deltaH).toFixed(1)} м</strong>). Долив для выравнивания БСУ не требуется.
           </p>
         `;
       } else {
@@ -941,7 +950,7 @@
         verdictBox.innerHTML = `
           <div class="font-extrabold text-sm">ОПАСНО! УРОВЕНЬ НИЖЕ БЕЗОПАСНОГО (ДЕФИЦИТ СТОЛБА)</div>
           <p class="text-xs leading-relaxed">
-            Уровень просел ниже БСУ на <strong>${deltaH.toFixed(1)} м</strong>. Необходимо немедленно долить <strong>${volTopUp.toFixed(2)} м³</strong> жидкости плотностью ${rho} кг/м³ до отметки ≤ ${hBez.toFixed(1)} м.
+            Уровень просел ниже БСУ на <strong>${deltaH.toFixed(1)} м</strong>. Необходимо немедленно долить <strong>${topUpLabel}</strong> жидкости плотностью ${rho} кг/м³ до отметки ≤ ${hBez.toFixed(1)} м.
           </p>
         `;
       }
@@ -965,11 +974,11 @@
         </div>
         <div class="p-3 rounded-xl bg-[#112747] text-white flex justify-between items-center">
           <span class="text-amber-300 font-bold">Безопасный уровень H<sub>безоп</sub>:</span>
-          <span class="font-mono font-extrabold text-base">${hBez.toFixed(1)} м</span>
+          <span class="font-mono font-extrabold text-base">${hBez === null ? 'Недостижим' : hBez.toFixed(1) + ' м'}</span>
         </div>
         <div class="surface-sub p-3 flex justify-between items-center">
           <span class="text-slate-600">Требуемый объём долива до БСУ:</span>
-          <span class="font-mono font-extrabold ${volTopUp > 0 ? 'text-rose-700' : 'text-emerald-700'}">${volTopUp.toFixed(2)} м³</span>
+          <span class="font-mono font-extrabold ${volTopUp === 0 ? 'text-emerald-700' : 'text-rose-700'}">${topUpLabel}</span>
         </div>
       `;
 
@@ -982,7 +991,7 @@
       const botY = 380;
       const heightPx = botY - topY;
 
-      const yBez = topY + Math.min(1, Math.max(0, hBez / lkr)) * heightPx;
+      const yBez = hBez === null ? null : topY + Math.min(1, Math.max(0, hBez / lkr)) * heightPx;
       const yFact = topY + Math.min(1, Math.max(0, hfact / lkr)) * heightPx;
 
       svg.innerHTML = `
@@ -1000,10 +1009,12 @@
         <rect x="80" y="${botY - 14}" width="80" height="14" fill="#0f172a" />
         <text x="120" y="${botY + 16}" text-anchor="middle" fill="#0f172a" font-size="10" font-weight="bold">Кровля пласта: ${lkr} м</text>
 
+        ${yBez === null ? '' : `
         <!-- BSU safe line -->
         <line x1="40" y1="${yBez}" x2="200" y2="${yBez}" stroke="#d97706" stroke-width="2.5" stroke-dasharray="5,3" />
         <rect x="12" y="${yBez - 11}" width="68" height="16" rx="4" fill="#fef3c7" stroke="#d97706" />
         <text x="46" y="${yBez}" text-anchor="middle" fill="#92400e" font-size="9" font-weight="bold">БСУ ${Math.round(hBez)}м</text>
+        `}
 
         <!-- Fact level line -->
         <line x1="40" y1="${yFact}" x2="200" y2="${yFact}" stroke="#0284c7" stroke-width="2.5" />
